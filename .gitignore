@@ -1,0 +1,13 @@
+# Raw course slides & documents (never commit copyrighted PDFs/PPTX)
+*.pdf
+*.pptx
+*.ppt
+*.docx
+raw/
+tools/out/
+
+# OS & Python artifacts
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
