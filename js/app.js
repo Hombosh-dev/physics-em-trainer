@@ -181,11 +181,14 @@
 
   /* ================= 1. ОГЛЯД ================= */
   function renderOverview() {
+    const loadedLabel = DATA.loadedModules.length
+      ? `${DATA.loadedModules.length}/6 модулів (${DATA.loadedModules.join(", ")})`
+      : "модулі готуються";
     return `
       <section class="cta-bar">
         <div>
-          <div class="cta-title">Пілот M1 активний · Готуємося до іспиту 18.12 о 16:00</div>
-          <div class="cta-desc">Розділ 1 («Будова атома, заряд, закон Кулона») вже з тестами, формулами, seed-задачами та конспектами.</div>
+          <div class="cta-title">Активно ${esc(loadedLabel)} · Іспит 18.12 о 16:00</div>
+          <div class="cta-desc">${DATA.mcqs.length} тестів (миттєва перевірка), ${DATA.equations.length} рівнянь, ${DATA.notes.length} розгорнутих конспектів та seed-задачі без калькулятора.</div>
         </div>
         <div class="q-actions" style="margin-top:0;">
           <a href="#tests" class="btn btn-primary">Тренувати тести</a>
@@ -311,7 +314,9 @@
           <div class="q-actions">
             ${
               !isSub
-                ? `<button class="btn btn-sm btn-primary" data-mcq-check="${esc(q.id)}" ${selArr.length ? "" : "disabled"}>Перевірити</button>`
+                ? q.multi
+                  ? `<button class="btn btn-sm btn-primary" data-mcq-check="${esc(q.id)}" ${selArr.length ? "" : "disabled"}>Перевірити обрані</button>`
+                  : `<span class="muted" style="font-size:12.5px;">Клік по варіанту одразу показує відповідь</span>`
                 : `<button class="btn btn-sm" data-mcq-reset="${esc(q.id)}">Скинути вибір</button>
                    ${
                      q.needsWhy && isCorrectAll
@@ -604,6 +609,40 @@
               .join("")}
           </div>
 
+          ${
+            note.derivation?.length
+              ? `
+            <div class="note-section">
+              <h3>Покрокове виведення (на повний бал)</h3>
+              <ol class="rules-list">
+                ${note.derivation.map((step) => `<li>${esc(step)}</li>`).join("")}
+              </ol>
+            </div>`
+              : ""
+          }
+
+          ${
+            note.diagramHint
+              ? `
+            <div class="note-section">
+              <h3>Що намалювати на іспиті</h3>
+              <div class="diagram-box">${esc(note.diagramHint)}</div>
+            </div>`
+              : ""
+          }
+
+          ${
+            note.examSubQuestions?.length
+              ? `
+            <div class="note-section">
+              <h3>Що ще можуть уточнити в білеті</h3>
+              <ul>
+                ${note.examSubQuestions.map((sq) => `<li>${esc(sq)}</li>`).join("")}
+              </ul>
+            </div>`
+              : ""
+          }
+
           <div class="note-section">
             <h3>На що звертати увагу (типові пастки)</h3>
             ${note.pitfalls.map((p) => `<div class="pitfall">${esc(p)}</div>`).join("")}
@@ -800,6 +839,16 @@
                           : `<div class="key-box">
                                <p>${esc(note.summary)}</p>
                                ${note.keyFormulas.map((f) => `<div class="formula-display">$$${esc(f.tex)}$$</div>`).join("")}
+                               ${
+                                 note.derivation?.length
+                                   ? `<div class="key-label">Ключове виведення</div><ol class="rules-list">${note.derivation.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>`
+                                   : ""
+                               }
+                               ${
+                                 note.diagramHint
+                                   ? `<div class="diagram-box"><strong>Рисунок / схема:</strong> ${esc(note.diagramHint)}</div>`
+                                   : ""
+                               }
                                <div class="key-label">Самооцінка (+${ptsEach} б. за пункт)</div>
                                <div class="checklist">
                                  ${note.checklist
@@ -1075,7 +1124,14 @@
         if (isMulti) {
           testSelections[id] = cur.includes(origIdx) ? cur.filter((x) => x !== origIdx) : [...cur, origIdx];
         } else {
+          const q = DATA.mcqs.find((x) => x.id === id);
           testSelections[id] = [origIdx];
+          if (q) {
+            const ok = q.correct.length === 1 && q.correct[0] === origIdx;
+            testSubmitted[id] = true;
+            state.mcqResults[id] = ok ? "ok" : "err";
+            saveState();
+          }
         }
         render();
       });

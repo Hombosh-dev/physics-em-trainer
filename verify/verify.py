@@ -153,10 +153,89 @@ def verify_m1_bohr(item: dict) -> None:
     assert item["unit"] == "еВ"
 
 
+def verify_m2_gauss_flux(item: dict) -> None:
+    p = item["params"]
+    eps0 = Fraction(885, 100) * Fraction(1, 10**12)
+    q1 = Fraction(round(p["q1_pC"] * 100), 100) * Fraction(1, 10**12)
+    q2 = Fraction(round(p["q2_pC"] * 100), 100) * Fraction(1, 10**12)
+    flux_exact = (q1 + q2) / eps0
+    assert flux_exact.denominator == 1, f"Non-integer flux: {flux_exact}"
+    assert int(flux_exact) != 0
+    assert item["answerValue"] == int(flux_exact)
+    assert item["unit"] == "В·м"
+
+
+def verify_m2_work_potential(item: dict) -> None:
+    p = item["params"]
+    k0 = Fraction(9_000_000_000)
+    q_src = Fraction(p["Q_nC"], 10**9)
+    q_test = Fraction(p["q_nC"], 10**9)
+    r1 = Fraction(p["r1_cm"], 100)
+    r2 = Fraction(p["r2_cm"], 100)
+
+    phi1 = k0 * q_src / r1
+    phi2 = k0 * q_src / r2
+    assert phi1.denominator == 1 and phi2.denominator == 1
+    assert p["phi1_V"] == int(phi1) and p["phi2_V"] == int(phi2)
+
+    work_uJ = q_test * (phi1 - phi2) * 1_000_000
+    assert np.isclose(item["answerValue"], float(work_uJ), rtol=0, atol=1e-9)
+    assert item["unit"] == "мкДж"
+
+
+def verify_m3_capacitor_dielectric(item: dict) -> None:
+    p = item["params"]
+    c0 = Fraction(p["C0_uF"], 1_000_000)
+    u0 = Fraction(p["U0_V"])
+    eps = Fraction(p["eps"])
+    assert eps >= 2
+
+    w0_mJ = Fraction(1, 2) * c0 * u0 * u0 * 1000
+    assert w0_mJ.denominator == 1
+    assert p["W0_mJ"] == int(w0_mJ)
+
+    if p["mode"] == "U_const":
+        c = eps * c0
+        w_mJ = Fraction(1, 2) * c * u0 * u0 * 1000
+        assert w_mJ > w0_mJ
+    elif p["mode"] == "q_const":
+        q = c0 * u0
+        c = eps * c0
+        w_mJ = (q * q) / (2 * c) * 1000
+        assert w_mJ < w0_mJ
+    else:
+        raise AssertionError(f"Unknown mode: {p['mode']}")
+
+    assert np.isclose(item["answerValue"], float(w_mJ), rtol=0, atol=1e-9)
+    assert item["unit"] == "мДж"
+
+
+def verify_m3_ohm_full(item: dict) -> None:
+    p = item["params"]
+    e_v = Fraction(p["E_V"])
+    r_int = Fraction(p["r"])
+    r_ext = Fraction(p["R"])
+
+    i_exact = e_v / (r_ext + r_int)
+    assert i_exact.denominator == 1 and int(i_exact) == p["I"]
+    u_exact = i_exact * r_ext
+    assert int(u_exact) == p["U_V"] and u_exact < e_v
+    p_exact = i_exact * i_exact * r_ext
+    eta_exact = Fraction(100) * r_ext / (r_ext + r_int)
+    assert eta_exact.denominator == 1 and int(eta_exact) == p["etaPct"]
+    assert 50 <= int(eta_exact) <= 90
+    assert item["answerValue"] == int(p_exact)
+    assert item["unit"] == "Вт"
+
+
 VERIFIERS = {
     "m1-coulomb-scale": verify_m1_coulomb_scale,
     "m1-millikan": verify_m1_millikan,
     "m1-bohr": verify_m1_bohr,
+    "m2-gauss-flux": verify_m2_gauss_flux,
+    "m2-work-potential": verify_m2_work_potential,
+    "m3-capacitor-dielectric": verify_m3_capacitor_dielectric,
+    "m3-ohm-full": verify_m3_ohm_full,
 }
 
 
@@ -232,6 +311,12 @@ def verify_bank(data: dict, errors: list[str]) -> dict[str, int]:
             errors.append(f"Note {nid}: checklist має містити рівно 5 пунктів")
         if not n.get("sections") or not n.get("keyFormulas") or not n.get("pitfalls"):
             errors.append(f"Note {nid}: відсутні sections / keyFormulas / pitfalls")
+        if "derivation" in n and (not isinstance(n["derivation"], list) or not n["derivation"]):
+            errors.append(f"Note {nid}: непорожній масив derivation обов'язковий")
+        if "diagramHint" in n and not str(n["diagramHint"]).strip():
+            errors.append(f"Note {nid}: порожній diagramHint")
+        if "examSubQuestions" in n and (not isinstance(n["examSubQuestions"], list) or not n["examSubQuestions"]):
+            errors.append(f"Note {nid}: непорожній масив examSubQuestions обов'язковий")
         walk_strings(n, f"Note({nid})", errors)
 
     return {"mcqs": len(mcqs), "equations": len(equations), "notes": len(notes)}
