@@ -453,7 +453,54 @@ def verify_bank(data: dict, errors: list[str]) -> dict[str, int]:
             if sum(1 for q in mcqs if q["questionNum"] == qnum) < 2:
                 errors.append(f"Покриття: менше 2 тестів для питання №{qnum}")
 
-    return {"mcqs": len(mcqs), "equations": len(equations), "notes": len(notes)}
+    # Validate STUDY_PLANS
+    plans = data.get("STUDY_PLANS", [])
+    valid_tabs = {"overview", "plan", "tests", "calc", "formulas", "topics", "exam", "mistakes"}
+    valid_metrics = {"equations", "mcqs", "notes", "exam", "mistakes_clear"}
+    if not isinstance(plans, list) or len(plans) < 4:
+        errors.append("STUDY_PLANS має містити щонайменше 4 плани")
+    seen_plan_ids: set[str] = set()
+    seen_step_ids: set[str] = set()
+    for p in plans:
+        pid = p.get("id", "")
+        if not pid or pid in seen_plan_ids:
+            errors.append(f"Дубль або порожній ID плану: {pid!r}")
+        seen_plan_ids.add(pid)
+        steps = p.get("steps", [])
+        if not steps:
+            errors.append(f"План {pid}: порожній список кроків")
+        for st in steps:
+            sid = st.get("id", "")
+            if not sid or sid in seen_step_ids:
+                errors.append(f"Дубль або порожній ID кроку плану: {sid!r}")
+            seen_step_ids.add(sid)
+            if not (isinstance(st.get("minutes"), (int, float)) and st["minutes"] > 0):
+                errors.append(f"Крок {sid}: minutes має бути > 0")
+            for field in ("title", "roi", "desc"):
+                if not str(st.get(field, "")).strip():
+                    errors.append(f"Крок {sid}: порожнє поле {field}")
+            act = st.get("action", {})
+            if act.get("tab") not in valid_tabs:
+                errors.append(f"Крок {sid}: невалідний action.tab={act.get('tab')!r}")
+            act_mod = act.get("moduleId")
+            if act_mod and act_mod != "all" and act_mod not in modules:
+                errors.append(f"Крок {sid}: невалідний action.moduleId={act_mod!r}")
+            if "questionNum" in act and act["questionNum"] not in range(1, 29):
+                errors.append(f"Крок {sid}: невалідний action.questionNum={act['questionNum']}")
+            for qn in st.get("questionNums", []):
+                if qn not in range(1, 29):
+                    errors.append(f"Крок {sid}: невалідний questionNums item={qn}")
+            met = st.get("metric", {})
+            if met.get("type") not in valid_metrics:
+                errors.append(f"Крок {sid}: невалідний metric.type={met.get('type')!r}")
+            for mod_id in met.get("modules", []):
+                if mod_id not in modules:
+                    errors.append(f"Крок {sid}: невалідний metric.modules item={mod_id!r}")
+            for qn in met.get("questionNums", []):
+                if qn not in range(1, 29):
+                    errors.append(f"Крок {sid}: невалідний metric.questionNums item={qn}")
+
+    return {"mcqs": len(mcqs), "equations": len(equations), "notes": len(notes), "plans": len(plans)}
 
 
 def main() -> int:
@@ -488,7 +535,7 @@ def main() -> int:
     print(
         f"OK: {len(dump['generators'])} генераторів × {len(SEEDS)} seeds "
         f"= {gen_count} перевірених варіантів (детермінізм + СІ + точний перерахунок); "
-        f"банк: {bank_counts['mcqs']} MCQ, {bank_counts['equations']} рівнянь, {bank_counts['notes']} конспектів."
+        f"банк: {bank_counts['mcqs']} MCQ, {bank_counts['equations']} рівнянь, {bank_counts['notes']} конспектів, {bank_counts['plans']} планів."
     )
     return 0
 

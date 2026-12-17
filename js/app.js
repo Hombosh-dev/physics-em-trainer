@@ -2,7 +2,7 @@
   const DATA = window.PHYS_DATA;
   const GEN = window.PHYS_GEN;
   const STORAGE_KEY = "phys_em_trainer_v1";
-  const TABS = ["overview", "tests", "calc", "formulas", "topics", "exam", "mistakes"];
+  const TABS = ["overview", "plan", "tests", "calc", "formulas", "topics", "exam", "mistakes"];
 
   const state = loadState();
   let countdownInterval = null;
@@ -47,6 +47,8 @@
 
   function defaultState() {
     return {
+      activePlanId: "pareto",
+      planDone: {},       // { [stepId]: boolean }
       mcqResults: {},     // { [id]: "ok" | "err" | "no_why" }
       eqResults: {},      // { [id]: 0 | 1 | 2 }
       calcResults: {},    // { [key]: "ok" | "err" }
@@ -179,11 +181,133 @@
       .join("");
   }
 
+  function getActivePlan() {
+    const plans = DATA.STUDY_PLANS || [];
+    return plans.find((p) => p.id === state.activePlanId) || plans[0] || null;
+  }
+
+  function evalStepProgress(step) {
+    const m = step.metric || {};
+    if (m.type === "equations") {
+      const mods = new Set(m.modules || []);
+      const minScore = m.minScore || 1;
+      const doneCount = DATA.equations.filter(
+        (eq) => mods.has(eq.moduleId) && (state.eqResults[eq.id] || 0) >= minScore
+      ).length;
+      const target = m.target || 1;
+      const pct = Math.min(100, Math.round((doneCount / target) * 100));
+      return {
+        doneCount,
+        target,
+        pct,
+        label: `Рівняння (≥${minScore}/2 б.): ${doneCount}/${target}`,
+        autoDone: doneCount >= target
+      };
+    }
+    if (m.type === "mcqs") {
+      const mods = new Set(m.modules || []);
+      const doneCount = DATA.mcqs.filter(
+        (q) => mods.has(q.moduleId) && state.mcqResults[q.id] === "ok"
+      ).length;
+      const target = m.target || 1;
+      const pct = Math.min(100, Math.round((doneCount / target) * 100));
+      return {
+        doneCount,
+        target,
+        pct,
+        label: `Вірно пройдено тестів: ${doneCount}/${target}`,
+        autoDone: doneCount >= target
+      };
+    }
+    if (m.type === "notes") {
+      const qSet = new Set(m.questionNums || []);
+      const minChecks = m.minChecks || 3;
+      const doneCount = DATA.notes.filter((n) => {
+        if (!qSet.has(n.questionNum)) return false;
+        const cnt = (state.theoryChecks[n.id] || []).filter(Boolean).length;
+        return cnt >= minChecks;
+      }).length;
+      const target = m.target || 1;
+      const pct = Math.min(100, Math.round((doneCount / target) * 100));
+      return {
+        doneCount,
+        target,
+        pct,
+        label: `Конспекти (≥${minChecks}/5): ${doneCount}/${target}`,
+        autoDone: doneCount >= target
+      };
+    }
+    if (m.type === "exam") {
+      const doneCount = state.examHistory.length;
+      const target = m.target || 1;
+      const pct = Math.min(100, Math.round((doneCount / target) * 100));
+      return {
+        doneCount,
+        target,
+        pct,
+        label: `Пробних іспитів: ${doneCount}/${target}`,
+        autoDone: doneCount >= target
+      };
+    }
+    if (m.type === "mistakes_clear") {
+      const errMcq = Object.values(state.mcqResults).filter((v) => v === "err" || v === "no_why").length;
+      const errEq = Object.values(state.eqResults).filter((v) => v < 2).length;
+      const totalTried = Object.keys(state.mcqResults).length;
+      const remaining = errMcq + errEq;
+      const autoDone = totalTried > 0 && remaining === 0;
+      return {
+        doneCount: autoDone ? 1 : 0,
+        target: 1,
+        pct: autoDone ? 100 : 0,
+        label: totalTried === 0 ? "Ще немає спроб" : remaining === 0 ? "0 помилок до повторення" : `Залишилось помилок: ${remaining}`,
+        autoDone
+      };
+    }
+    return { doneCount: 0, target: 1, pct: 0, label: "", autoDone: false };
+  }
+
+  function isStepDone(step) {
+    if (state.planDone && state.planDone[step.id]) return true;
+    return evalStepProgress(step).autoDone;
+  }
+
+  function runPlanAction(action) {
+    if (!action || !action.tab) return;
+    if (action.tab === "tests") {
+      testFilter.module = action.moduleId || "all";
+      testFilter.status = action.testStatus || "all";
+    } else if (action.tab === "formulas") {
+      formulaState.module = action.moduleId || "all";
+      formulaState.mode = action.eqMode || "drill";
+    } else if (action.tab === "topics" && action.questionNum) {
+      const mod = DATA.MODULES.find((m) => m.questionNums.includes(action.questionNum));
+      if (mod) {
+        topicState.moduleId = mod.id;
+        topicState.questionNum = action.questionNum;
+      }
+    } else if (action.tab === "exam" && action.presetId) {
+      if (!mockState.ticket || mockState.presetId !== action.presetId) {
+        mockState.presetId = action.presetId;
+        mockState.ticket = null;
+      }
+    }
+    const targetHash = `#${action.tab}`;
+    if (location.hash === targetHash) {
+      render();
+    } else {
+      location.hash = targetHash;
+    }
+  }
+
   /* ================= 1. ОГЛЯД ================= */
   function renderOverview() {
     const loadedLabel = DATA.loadedModules.length
       ? `${DATA.loadedModules.length}/6 модулів (${DATA.loadedModules.join(", ")})`
       : "модулі готуються";
+    const plan = getActivePlan();
+    const doneSteps = plan ? plan.steps.filter((st) => isStepDone(st)).length : 0;
+    const nextStep = plan ? plan.steps.find((st) => !isStepDone(st)) : null;
+
     return `
       <section class="cta-bar">
         <div>
@@ -191,10 +315,36 @@
           <div class="cta-desc">${DATA.mcqs.length} тестів (миттєва перевірка), ${DATA.equations.length} рівнянь, ${DATA.notes.length} розгорнутих конспектів та seed-задачі без калькулятора.</div>
         </div>
         <div class="q-actions" style="margin-top:0;">
-          <a href="#tests" class="btn btn-primary">Тренувати тести</a>
+          <a href="#plan" class="btn btn-primary">План підготовки (80/20)</a>
           <a href="#exam" class="btn">Пробний іспит</a>
         </div>
       </section>
+
+      ${
+        plan
+          ? `
+        <section class="plan-banner">
+          <div>
+            <span class="badge badge-accent">${esc(plan.title)} · ${doneSteps}/${plan.steps.length} кроків</span>
+            <div style="margin-top:5px; font-size:14px;">
+              ${
+                nextStep
+                  ? `<strong>Наступний крок:</strong> ${esc(nextStep.title)} <span class="muted">(${nextStep.minutes} хв · ${esc(nextStep.roi)})</span>`
+                  : `<strong>Усі кроки плану завершено!</strong> Можеш пройти контрольний пробник або зачистити «Мої помилки».`
+              }
+            </div>
+          </div>
+          <div class="q-actions" style="margin-top:0;">
+            ${
+              nextStep
+                ? `<button class="btn btn-sm btn-primary" data-plan-action="${esc(plan.id)}:${esc(nextStep.id)}">${esc(nextStep.action.label)}</button>`
+                : ""
+            }
+            <a href="#plan" class="btn btn-sm">Змінити стратегію</a>
+          </div>
+        </section>`
+          : ""
+      }
 
       <div class="overview-grid">
         <section class="panel">
@@ -245,6 +395,109 @@
               </div>
             </button>`;
         }).join("")}
+      </div>
+    `;
+  }
+
+  /* ================= 1B. ПЛАН ПІДГОТОВКИ ================= */
+  function renderPlan() {
+    const plans = DATA.STUDY_PLANS || [];
+    const active = getActivePlan();
+    if (!active) return `<div class="panel muted">Плани підготовки ще не налаштовані.</div>`;
+
+    const stepInfos = active.steps.map((st) => {
+      const prog = evalStepProgress(st);
+      const done = Boolean(state.planDone[st.id]) || prog.autoDone;
+      return { step: st, prog, done };
+    });
+    const doneCount = stepInfos.filter((x) => x.done).length;
+    const totalMin = active.steps.reduce((s, st) => s + st.minutes, 0);
+    const remMin = stepInfos.filter((x) => !x.done).reduce((s, x) => s + x.step.minutes, 0);
+    const overallPct = active.steps.length ? Math.round((doneCount / active.steps.length) * 100) : 0;
+
+    return `
+      <div class="plan-cards-grid">
+        ${plans
+          .map(
+            (p) => `
+          <button class="plan-card ${p.id === active.id ? "is-active" : ""}" data-plan-pick="${esc(p.id)}">
+            <span class="badge ${p.id === active.id ? "badge-accent" : ""}">${esc(p.badge)}</span>
+            <div class="plan-card-title">${esc(p.title)}</div>
+            <div class="plan-card-meta">
+              <span class="badge mono">${esc(p.time)}</span>
+              <span class="badge badge-ok">${esc(p.targetScore)}</span>
+              <span class="badge">${esc(p.level)}</span>
+            </div>
+          </button>`
+          )
+          .join("")}
+      </div>
+
+      <section class="panel">
+        <div class="plan-summary">
+          <div style="flex:1 1 360px;">
+            <span class="eyebrow">${esc(active.badge)} · ${esc(active.level)}</span>
+            <h2>${esc(active.title)}</h2>
+            <p class="muted" style="margin:6px 0 0;">${esc(active.rationale)}</p>
+          </div>
+          <div style="min-width:220px;">
+            <div class="kpi-num" style="font-size:1.5rem;">${doneCount}/${active.steps.length} <span class="muted" style="font-size:0.85rem;">кроків (${overallPct}%)</span></div>
+            <div class="muted mono" style="font-size:12px; margin-top:4px;">Залишилось орієнтовно: ${remMin} хв з ${totalMin} хв</div>
+            <div class="plan-progress-track">
+              <div class="plan-progress-fill" style="width:${overallPct}%; background:${overallPct === 100 ? "var(--ok)" : "var(--accent)"};"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="q-list">
+        ${stepInfos
+          .map(
+            ({ step, prog, done }, idx) => `
+          <article class="plan-step ${done ? "is-done" : ""}">
+            <div class="plan-step-head">
+              <label class="plan-step-check">
+                <input type="checkbox" data-plan-toggle="${esc(step.id)}" ${done ? "checked" : ""} />
+                <div>
+                  <div class="plan-step-title">${idx + 1}. ${esc(step.title)}</div>
+                  <p class="muted" style="margin:4px 0 0; font-size:13.5px;">${esc(step.desc)}</p>
+                </div>
+              </label>
+              <div class="badges" style="align-items:center;">
+                <span class="badge mono">${step.minutes} хв</span>
+                <span class="badge badge-warn">${esc(step.roi)}</span>
+                <button class="btn btn-sm ${done ? "" : "btn-primary"}" data-plan-action="${esc(active.id)}:${esc(step.id)}">${esc(step.action.label)}</button>
+              </div>
+            </div>
+
+            ${
+              step.questionNums?.length
+                ? `<div class="plan-q-pills">
+                     ${step.questionNums
+                       .map((qn) => {
+                         const note = DATA.notes.find((n) => n.questionNum === qn);
+                         const chkCnt = note ? (state.theoryChecks[note.id] || []).filter(Boolean).length : 0;
+                         return `<button class="btn btn-sm ${chkCnt >= 3 ? "btn-ok" : ""}" data-plan-qnum="${qn}">Пит. №${qn}${chkCnt ? ` (${chkCnt}/5)` : ""}</button>`;
+                       })
+                       .join("")}
+                   </div>`
+                : ""
+            }
+
+            ${
+              prog.label
+                ? `<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; font-size:12px;" class="muted mono">
+                     <span>${esc(prog.label)}</span>
+                     <span>${prog.pct}%</span>
+                   </div>
+                   <div class="plan-progress-track" style="margin-top:4px;">
+                     <div class="plan-progress-fill" style="width:${prog.pct}%;"></div>
+                   </div>`
+                : ""
+            }
+          </article>`
+          )
+          .join("")}
       </div>
     `;
   }
@@ -1117,6 +1370,35 @@
       });
     });
 
+    // Plan tab & Overview banner actions
+    app.querySelectorAll("[data-plan-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activePlanId = btn.dataset.planPick;
+        saveState();
+        render();
+      });
+    });
+    app.querySelectorAll("[data-plan-toggle]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        state.planDone[chk.dataset.planToggle] = chk.checked;
+        saveState();
+        render();
+      });
+    });
+    app.querySelectorAll("[data-plan-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [planId, stepId] = btn.dataset.planAction.split(":");
+        const plan = (DATA.STUDY_PLANS || []).find((p) => p.id === planId);
+        const step = plan?.steps.find((s) => s.id === stepId);
+        if (step?.action) runPlanAction(step.action);
+      });
+    });
+    app.querySelectorAll("[data-plan-qnum]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        runPlanAction({ tab: "topics", questionNum: Number(btn.dataset.planQnum) });
+      });
+    });
+
     // Tests filters
     document.getElementById("test-mod-filter")?.addEventListener("change", (e) => {
       testFilter.module = e.target.value;
@@ -1445,6 +1727,7 @@
     renderHeroStats();
     const app = document.getElementById("app");
     if (tab === "overview") app.innerHTML = renderOverview();
+    else if (tab === "plan") app.innerHTML = renderPlan();
     else if (tab === "tests") app.innerHTML = renderTests();
     else if (tab === "calc") app.innerHTML = renderCalc();
     else if (tab === "formulas") app.innerHTML = renderFormulas();

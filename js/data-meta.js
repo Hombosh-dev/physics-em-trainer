@@ -119,12 +119,265 @@
     }
   };
 
+  const STUDY_PLANS = [
+    {
+      id: "pareto",
+      badge: "80/20 · Рекомендовано",
+      title: "Парето 80/20: з нуля на 13–16 б.",
+      time: "3–4 год",
+      targetScore: "13–16 / 20 б.",
+      level: "Повний нуль",
+      rationale:
+        "20% ключових рівнянь із позначеннями СІ (6 б. у білеті), найчастіші тести-пастки та 10 ядерних тем дають 70–80% можливих балів за мінімум часу.",
+      steps: [
+        {
+          id: "pareto-1",
+          title: "Базові рівняння M1–M3 (електростатика та струм)",
+          minutes: 45,
+          roi: "+3 б. у Блоці рівнянь",
+          desc: "Відпрацюй формули Бора, Кулона, Гауса, потенціалу, ємності, Ома та Кірхгофа обов'язково з позначенням величин і СІ.",
+          action: { label: "Тренажер рівнянь M1–M3", tab: "formulas", eqMode: "drill", moduleId: "M1" },
+          metric: { type: "equations", modules: ["M1", "M2", "M3"], target: 12, minScore: 1 }
+        },
+        {
+          id: "pareto-2",
+          title: "Базові рівняння M5–M6 (магнетизм, індукція, AC/RLC)",
+          minutes: 45,
+          roi: "+3 б. у Блоці рівнянь",
+          desc: "Закрий Біо–Савара, закон повного струму, Лоренца, Фарадея–Ленца, самоіндукцію, імпеданс, сталі часу й Томсона.",
+          action: { label: "Тренажер рівнянь M5–M6", tab: "formulas", eqMode: "drill", moduleId: "M5" },
+          metric: { type: "equations", modules: ["M5", "M6"], target: 12, minScore: 1 }
+        },
+        {
+          id: "pareto-3",
+          title: "Тести-пастки M1–M4 (закони, знаки, p–n)",
+          minutes: 40,
+          roi: "+3–4 б. у тестах",
+          desc: "Швидко проклікай тести перших 4 модулів; на кожній помилці читай «Чому» і «Типова помилка».",
+          action: { label: "Тести M1–M4", tab: "tests", moduleId: "M1", testStatus: "unseen" },
+          metric: { type: "mcqs", modules: ["M1", "M2", "M3", "M4"], target: 35 }
+        },
+        {
+          id: "pareto-4",
+          title: "Тести-пастки M5–M6 (правила рук, Ленц, резонанс)",
+          minutes: 35,
+          roi: "+3–4 б. у тестах",
+          desc: "Відпрацюй типові пастки: кут у Φ_B, нульова робота сили Лоренца, τ_RL = L/R, резонанс напруг U_C = QU.",
+          action: { label: "Тести M5–M6", tab: "tests", moduleId: "M5", testStatus: "unseen" },
+          metric: { type: "mcqs", modules: ["M5", "M6"], target: 25 }
+        },
+        {
+          id: "pareto-5",
+          title: "10 ядерних конспектів на 4–5/5 балів",
+          minutes: 60,
+          roi: "+5–8 б. у теорії",
+          desc: "Найвища ймовірність на іспиті: Гаус, потенціал, конденсатори, Ом/Кірхгоф, p–n, Лоренц, Фарадей–Ленц, RLC, резонанс.",
+          questionNums: [5, 6, 8, 9, 10, 13, 17, 19, 25, 28],
+          action: { label: "Конспект пит. №5", tab: "topics", questionNum: 5 },
+          metric: { type: "notes", questionNums: [5, 6, 8, 9, 10, 13, 17, 19, 25, 28], minChecks: 3, target: 7 }
+        },
+        {
+          id: "pareto-6",
+          title: "Контрольний пробний іспит (Пресет A)",
+          minutes: 30,
+          roi: "Реалістична перевірка 20 б.",
+          desc: "Напиши білет на чистому аркуші без підказок, звір себе по чеклістах і зачисти слабкі місця в «Моїх помилках».",
+          action: { label: "Запустити пробник", tab: "exam", presetId: "A" },
+          metric: { type: "exam", target: 1 }
+        }
+      ]
+    },
+    {
+      id: "panic",
+      badge: "Експрес · 90 хв",
+      title: "Паніка: 90 хв до іспиту",
+      time: "90 хв",
+      targetScore: "9–12 / 20 б.",
+      level: "Нуль + обмаль часу",
+      rationale:
+        "Максимальна вижимка перед самим виходом: 15 найчастіших формул (щоб не здати порожній аркуш у Блоці рівнянь) + швидкі тести + 6 опорних тем.",
+      steps: [
+        {
+          id: "panic-1",
+          title: "Виписати 15 головних формул із позначеннями СІ",
+          minutes: 30,
+          roi: "+4–5 б.",
+          desc: "Кулон, Гаус, −∇φ, плоский конденсатор, Ом повного кола, Біо–Савар, Лоренц, Фарадей, L соленоїда, Z, τ, Томсон.",
+          action: { label: "Тренажер рівнянь", tab: "formulas", eqMode: "drill", moduleId: "all" },
+          metric: { type: "equations", modules: ["M1", "M2", "M3", "M4", "M5", "M6"], target: 15, minScore: 1 }
+        },
+        {
+          id: "panic-2",
+          title: "Проклікати 30 тестів, читаючи «Типову помилку»",
+          minutes: 30,
+          roi: "+3–4 б.",
+          desc: "Мета — не завчити числа, а перестати потрапляти в знакові та концептуальні пастки.",
+          action: { label: "До тестів", tab: "tests", moduleId: "all", testStatus: "unseen" },
+          metric: { type: "mcqs", modules: ["M1", "M2", "M3", "M4", "M5", "M6"], target: 30 }
+        },
+        {
+          id: "panic-3",
+          title: "6 опорних тем (по 1 на кожен модуль)",
+          minutes: 20,
+          roi: "+3–5 б.",
+          desc: "Пробіжи ключові формули та підказки рисунків у 6 головних питаннях, щоб мати каркас відповіді на будь-який розділ.",
+          questionNums: [3, 5, 8, 13, 19, 28],
+          action: { label: "Конспект пит. №3", tab: "topics", questionNum: 3 },
+          metric: { type: "notes", questionNums: [3, 5, 8, 13, 19, 28], minChecks: 3, target: 4 }
+        },
+        {
+          id: "panic-4",
+          title: "Зачистити помилкові тести перед іспитом",
+          minutes: 10,
+          roi: "Без прикрих втрат",
+          desc: "Повтори все, де помилився на попередніх кроках, і переглянь нотатки.",
+          action: { label: "Відкрити помилки", tab: "mistakes" },
+          metric: { type: "mistakes_clear" }
+        }
+      ]
+    },
+    {
+      id: "sprint",
+      badge: "Системно · 6–8 год",
+      title: "Повний спринт за вечір (M1–M6)",
+      time: "6–8 год",
+      targetScore: "16–18 / 20 б.",
+      level: "З нуля / базова пам'ять",
+      rationale:
+        "Послідовне проходження всіх 6 модулів із повним закриттям тестів, рівнянь і ключових виведень без пропусків.",
+      steps: [
+        {
+          id: "sprint-1",
+          title: "M1 + M2: Електростатика (атом, Кулон, E, Гаус, φ)",
+          minutes: 75,
+          roi: "Пит. 1–6",
+          desc: "Закрий тести M1–M2, випиши рівняння та перевір усі 4 застосування теореми Гауса.",
+          questionNums: [1, 2, 3, 4, 5, 6],
+          action: { label: "Тести M1", tab: "tests", moduleId: "M1", testStatus: "all" },
+          metric: { type: "mcqs", modules: ["M1", "M2"], target: 22 }
+        },
+        {
+          id: "sprint-2",
+          title: "M3: Провідники, конденсатори, струм і Кірхгоф",
+          minutes: 75,
+          roi: "Пит. 7–11",
+          desc: "Відпрацюй різницю U=const vs q=const, диференціальний Ом, правила Кірхгофа і максимум потужності R=r.",
+          questionNums: [7, 8, 9, 10, 11],
+          action: { label: "Тести M3", tab: "tests", moduleId: "M3", testStatus: "all" },
+          metric: { type: "mcqs", modules: ["M3"], target: 13 }
+        },
+        {
+          id: "sprint-3",
+          title: "M4: Зонна теорія та p–n-перехід",
+          minutes: 45,
+          roi: "Пит. 12–13",
+          desc: "Зафіксуй критерії ΔE_g та σ, донори/акцептори, зону виснаження та пряме/зворотне вмикання.",
+          questionNums: [12, 13],
+          action: { label: "Тести M4", tab: "tests", moduleId: "M4", testStatus: "all" },
+          metric: { type: "mcqs", modules: ["M4"], target: 8 }
+        },
+        {
+          id: "sprint-4",
+          title: "M5: Магнітне поле, магнетики, індукція Фарадея",
+          minutes: 90,
+          roi: "Пит. 14–20",
+          desc: "Розмежуй B і H, 2R vs 2πR, силу Лоренца, точку Кюрі, правило Ленца та густину енергії B²/(2μ₀μ).",
+          questionNums: [14, 15, 16, 17, 18, 19, 20],
+          action: { label: "Тести M5", tab: "tests", moduleId: "M5", testStatus: "all" },
+          metric: { type: "mcqs", modules: ["M5"], target: 14 }
+        },
+        {
+          id: "sprint-5",
+          title: "M6: Змінний струм, RLC, перехідні процеси, резонанс",
+          minutes: 90,
+          roi: "Пит. 21–28",
+          desc: "Прожени RMS/ШІМ, векторну діаграму RLC, τ_RC/τ_RL, формулу Томсона і добротність Q при резонансі.",
+          questionNums: [21, 22, 23, 24, 25, 26, 27, 28],
+          action: { label: "Тести M6", tab: "tests", moduleId: "M6", testStatus: "all" },
+          metric: { type: "mcqs", modules: ["M6"], target: 16 }
+        },
+        {
+          id: "sprint-6",
+          title: "Фінальна перевірка: Мої помилки + 2 пробні іспити",
+          minutes: 60,
+          roi: "Пресет A і B",
+          desc: "Закрий залишкові помилки та пройди по 1 пробному білету в обох пресетах.",
+          action: { label: "Пробний іспит", tab: "exam", presetId: "A" },
+          metric: { type: "exam", target: 2 }
+        }
+      ]
+    },
+    {
+      id: "mastery",
+      badge: "Максимум · 18–20 б.",
+      title: "Знаю базу → на 18–20/20",
+      time: "4–5 год",
+      targetScore: "18–20 / 20 б.",
+      level: "Середній / сильний",
+      rationale:
+        "Прицільне шліфування деталей, за які зрізають бали у сильних студентів: виведення формул, позначення СІ на 2/2 і складні уточнювальні питання.",
+      steps: [
+        {
+          id: "mastery-1",
+          title: "Холодний пробний іспит (точка відліку)",
+          minutes: 35,
+          roi: "Діагноз прогалин",
+          desc: "Одразу напиши 1 пробний білет без підглядання в конспекти, щоб виявити слабкі блоки.",
+          action: { label: "Запустити пробник", tab: "exam", presetId: "A" },
+          metric: { type: "exam", target: 1 }
+        },
+        {
+          id: "mastery-2",
+          title: "Усі рівняння на 2/2 (ідеальні позначення СІ)",
+          minutes: 60,
+          roi: "6/6 у Блоці рівнянь",
+          desc: "Пройди тренажер рівнянь, не пропускаючи жодної одиниці вимірювання чи границі застосовності.",
+          action: { label: "Тренажер рівнянь", tab: "formulas", eqMode: "drill", moduleId: "all" },
+          metric: { type: "equations", modules: ["M1", "M2", "M3", "M4", "M5", "M6"], target: 40, minScore: 2 }
+        },
+        {
+          id: "mastery-3",
+          title: "Покрокові виведення й уточнювальні питання (20+ тем)",
+          minutes: 90,
+          roi: "9–10/10 у теорії",
+          desc: "Пройди чеклісти конспектів на 4–5/5, приділяючи увагу блоку «Покрокове виведення» та «Що ще можуть уточнити».",
+          action: { label: "Конспекти", tab: "topics", questionNum: 1 },
+          metric: {
+            type: "notes",
+            questionNums: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28],
+            minChecks: 4,
+            target: 20
+          }
+        },
+        {
+          id: "mastery-4",
+          title: "Ручний рахунок (seed-задачі) та 0 помилок у тестах",
+          minutes: 45,
+          roi: "Швидкі оцінки без калькулятора",
+          desc: "Прожени кілька seed-варіантів у «Розрахункових» (особливо M6) і обнули помилкові тести.",
+          action: { label: "Розрахункові", tab: "calc" },
+          metric: { type: "mistakes_clear" }
+        },
+        {
+          id: "mastery-5",
+          title: "Фінальний контрольний пробник (Пресет B)",
+          minutes: 35,
+          roi: "18–20 / 20 б.",
+          desc: "Перевір витривалість на форматі «10 тестів + 1 розгорнуте теоретичне на 10 балів».",
+          action: { label: "Пробник Пресет B", tab: "exam", presetId: "B" },
+          metric: { type: "exam", target: 2 }
+        }
+      ]
+    }
+  ];
+
   const PHYS_DATA = {
     EXAM_DATE_ISO,
     EXAM_DURATION_MIN,
     MAX_POINTS,
     MODULES,
     PRESETS,
+    STUDY_PLANS,
     loadedModules: [],
     mcqs: [],
     equations: [],
