@@ -487,6 +487,15 @@ def verify_bank(data: dict, errors: list[str]) -> dict[str, int]:
                 errors.append(f"Крок {sid}: невалідний action.moduleId={act_mod!r}")
             if "questionNum" in act and act["questionNum"] not in range(1, 29):
                 errors.append(f"Крок {sid}: невалідний action.questionNum={act['questionNum']}")
+            sec = st.get("secondaryAction")
+            if sec is not None:
+                if sec.get("tab") not in valid_tabs:
+                    errors.append(f"Крок {sid}: невалідний secondaryAction.tab={sec.get('tab')!r}")
+                sec_mod = sec.get("moduleId")
+                if sec_mod and sec_mod != "all" and sec_mod not in modules:
+                    errors.append(f"Крок {sid}: невалідний secondaryAction.moduleId={sec_mod!r}")
+                if "questionNum" in sec and sec["questionNum"] not in range(1, 29):
+                    errors.append(f"Крок {sid}: невалідний secondaryAction.questionNum={sec['questionNum']}")
             for qn in st.get("questionNums", []):
                 if qn not in range(1, 29):
                     errors.append(f"Крок {sid}: невалідний questionNums item={qn}")

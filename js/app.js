@@ -2,7 +2,7 @@
   const DATA = window.PHYS_DATA;
   const GEN = window.PHYS_GEN;
   const STORAGE_KEY = "phys_em_trainer_v1";
-  const TABS = ["overview", "plan", "tests", "calc", "formulas", "topics", "exam", "mistakes"];
+  const TABS = ["overview", "plan", "topics", "formulas", "tests", "calc", "exam", "mistakes"];
 
   const state = loadState();
   let countdownInterval = null;
@@ -467,6 +467,11 @@
                 <span class="badge mono">${step.minutes} хв</span>
                 <span class="badge badge-warn">${esc(step.roi)}</span>
                 <button class="btn btn-sm ${done ? "" : "btn-primary"}" data-plan-action="${esc(active.id)}:${esc(step.id)}">${esc(step.action.label)}</button>
+                ${
+                  step.secondaryAction
+                    ? `<button class="btn btn-sm" data-plan-action2="${esc(active.id)}:${esc(step.id)}">${esc(step.secondaryAction.label)}</button>`
+                    : ""
+                }
               </div>
             </div>
 
@@ -1391,6 +1396,14 @@
         const plan = (DATA.STUDY_PLANS || []).find((p) => p.id === planId);
         const step = plan?.steps.find((s) => s.id === stepId);
         if (step?.action) runPlanAction(step.action);
+      });
+    });
+    app.querySelectorAll("[data-plan-action2]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [planId, stepId] = btn.dataset.planAction2.split(":");
+        const plan = (DATA.STUDY_PLANS || []).find((p) => p.id === planId);
+        const step = plan?.steps.find((s) => s.id === stepId);
+        if (step?.secondaryAction) runPlanAction(step.secondaryAction);
       });
     });
     app.querySelectorAll("[data-plan-qnum]").forEach((btn) => {
