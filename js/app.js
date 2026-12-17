@@ -298,7 +298,7 @@
         plan
           ? `
         <section class="plan-banner">
-          <div style="font-size:15px;">
+          <div>
             ${
               nextStep
                 ? `<strong>${esc(nextStep.title)}</strong> <span class="muted">· ${nextStep.minutes} хв</span>`
@@ -334,7 +334,7 @@
         </section>
       </div>
 
-      <h2 style="font-size:1.1rem; margin-bottom:12px;">Модулі</h2>
+      <h2 style="font-size:1.15rem; margin-bottom:12px;">Модулі</h2>
       <div class="topic-grid">
         ${DATA.MODULES.map((m) => {
           const loaded = isModuleLoaded(m.id);
@@ -387,7 +387,7 @@
             (p) => `
           <button class="plan-card ${p.id === active.id ? "is-active" : ""}" data-plan-pick="${esc(p.id)}">
             <div class="plan-card-title">${esc(p.title)}</div>
-            <div class="muted mono" style="font-size:13px;">${esc(p.time)} · ${esc(p.targetScore)}</div>
+            <div class="muted mono" style="font-size:0.85rem;">${esc(p.time)} · ${esc(p.targetScore)}</div>
           </button>`
           )
           .join("")}
@@ -397,7 +397,7 @@
         <div class="plan-summary">
           <p class="muted" style="margin:0; flex:1 1 320px;">${esc(active.rationale)}</p>
           <div style="min-width:200px;">
-            <div class="mono" style="font-size:14px;"><strong>${doneCount}/${active.steps.length}</strong> · ~${remMin} хв</div>
+            <div class="mono" style="font-size:0.95rem;"><strong>${doneCount}/${active.steps.length}</strong> · ~${remMin} хв</div>
             <div class="plan-progress-track">
               <div class="plan-progress-fill" style="width:${overallPct}%; background:${overallPct === 100 ? "var(--ok)" : "var(--accent)"};"></div>
             </div>
@@ -419,7 +419,7 @@
                 </div>
               </label>
               <div class="badges" style="align-items:center;">
-                <span class="muted mono" style="font-size:13px;">${step.minutes} хв</span>
+                <span class="muted mono" style="font-size:0.85rem;">${step.minutes} хв</span>
                 <button class="btn btn-sm ${done ? "" : "btn-primary"}" data-plan-action="${esc(active.id)}:${esc(step.id)}">${esc(step.action.label)}</button>
                 ${
                   step.secondaryAction
@@ -445,7 +445,7 @@
 
             ${
               prog.label
-                ? `<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; font-size:12px;" class="muted mono">
+                ? `<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; font-size:0.82rem;" class="muted mono">
                      <span>${esc(prog.label)}</span>
                      <span>${prog.pct}%</span>
                    </div>
@@ -543,7 +543,7 @@
             <div class="key-label">${isCorrectAll ? "Вірно" : "Розбір відповіді"}</div>
             <p>${esc(q.why)}</p>
             <div class="pitfall"><strong>Типова помилка:</strong> ${esc(q.pitfall)}</div>
-            <p class="muted mono" style="font-size:12px; margin-top:8px;">Джерело: ${esc(q.source)}</p>
+            <p class="muted mono" style="font-size:0.82rem; margin-top:8px;">Джерело: ${esc(q.source)}</p>
           </div>`
             : ""
         }
@@ -567,7 +567,7 @@
           <option value="wrong" ${testFilter.status === "wrong" ? "selected" : ""}>З помилками</option>
         </select>
         <button class="btn btn-sm" id="test-shuffle-btn">Перемішати</button>
-        <span class="muted mono" style="font-size:13px; margin-left:auto;">${list.length}</span>
+        <span class="muted mono" style="font-size:0.85rem; margin-left:auto;">${list.length}</span>
       </div>
       <div class="q-list">
         ${
@@ -601,7 +601,7 @@
             .join("")}
         </select>
         <div class="seed-controls">
-          <span class="muted mono" style="font-size:12.5px;">seed:</span>
+          <span class="muted mono" style="font-size:0.85rem;">seed:</span>
           <button class="btn btn-sm" id="seed-prev" aria-label="Попередній seed">←</button>
           <input type="number" id="seed-input" min="1" max="99999" value="${item.seed}" />
           <button class="btn btn-sm" id="seed-next" aria-label="Наступний seed">→</button>
@@ -686,7 +686,7 @@
         </select>
         <button class="btn btn-sm ${!isDrill ? "is-active" : ""}" data-eq-mode="ref">Довідник формул</button>
         <button class="btn btn-sm ${isDrill ? "is-active" : ""}" data-eq-mode="drill">Тренажер «Блок рівнянь» (2 б.)</button>
-        <span class="muted mono" style="font-size:12.5px; margin-left:auto;">Рівнянь: ${eqs.length}</span>
+        <span class="muted mono" style="font-size:0.85rem; margin-left:auto;">Рівнянь: ${eqs.length}</span>
       </div>
 
       <div class="q-list">
@@ -761,7 +761,7 @@
       </div>
 
       <div style="margin-bottom:14px;">
-        <h2 style="font-size:1.1rem; margin-bottom:8px;">${esc(mod.id)}: ${esc(mod.title)}</h2>
+        <h2 style="font-size:1.15rem; margin-bottom:8px;">${esc(mod.id)}: ${esc(mod.title)}</h2>
         <div class="note-pills" style="margin-bottom:0;">
           ${mod.questions
             .map(
@@ -827,12 +827,12 @@
           </article>
 
           <aside class="panel note-side">
-            <h3 style="font-size:1rem; margin-bottom:10px;">Формули</h3>
+            <h3 style="font-size:1.05rem; margin-bottom:10px;">Формули</h3>
             ${note.keyFormulas
               .map(
                 (f) => `
               <div style="margin-bottom:8px;">
-                <span class="muted" style="font-size:13px;">${esc(f.label)}:</span>
+                <span class="muted" style="font-size:0.85rem;">${esc(f.label)}:</span>
                 <div class="formula-display">$$${esc(f.tex)}$$</div>
               </div>`
               )
@@ -964,7 +964,7 @@
     return `
       <div class="filter-bar">
         <span class="badge badge-accent">Пресет ${esc(t.preset.id)}</span>
-        <span class="muted" style="font-size:13.5px;">${esc(t.preset.desc)}</span>
+        <span class="muted" style="font-size:0.9rem;">${esc(t.preset.desc)}</span>
         <button class="btn btn-sm" id="mock-new-btn" style="margin-left:auto;">Новий білет</button>
       </div>
 
@@ -1084,8 +1084,8 @@
             <button class="btn btn-sm" id="mock-timer-reset">Скинути</button>
           </div>
           <span class="eyebrow">Поточний бал</span>
-          <div class="score-big">${score.total} <span class="muted" style="font-size:0.9rem;">/ ${score.max}</span></div>
-          <p class="muted mono" style="font-size:12px; margin:4px 0 12px;">
+          <div class="score-big">${score.total} <span class="muted" style="font-size:0.95rem;">/ ${score.max}</span></div>
+          <p class="muted mono" style="font-size:0.82rem; margin:4px 0 12px;">
             Тести: ${mockState.submitted ? score.mcq : "?"}/${t.mcqs.length * t.preset.mcqPts}<br/>
             ${t.equations.length ? `Рівняння: ${score.eq}/${t.equations.length * t.preset.eqPts}<br/>` : ""}
             Теорія: ${score.theory}/${t.theories.length * t.preset.theoryPts}
@@ -1167,7 +1167,7 @@
                 <div class="mod-stat-row">
                   <div class="mod-stat-head">
                     <button class="mod-link" data-mistakes-mod="${esc(m.id)}">${esc(m.short)}. ${esc(m.title)}</button>
-                    <span class="muted mono" style="font-size:12px;">${errCount} помил. / ${total}</span>
+                    <span class="muted mono" style="font-size:0.82rem;">${errCount} помил. / ${total}</span>
                   </div>
                   <div class="mod-bar-track">
                     <div class="mod-bar-err" style="width:${errPct}%;"></div>
