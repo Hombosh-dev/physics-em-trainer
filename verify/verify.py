@@ -277,6 +277,72 @@ def verify_m5_faraday_inductance(item: dict) -> None:
     assert item["unit"] == "мДж"
 
 
+def verify_m6_pwm_rms(item: dict) -> None:
+    p = item["params"]
+    um = Fraction(p["Um_V"])
+    d = Fraction(p["D_pct"], 100)
+    uavg = d * um
+    urms = Fraction(p["k"], 10) * um
+    assert urms * urms == d * um * um
+    assert np.isclose(p["Uavg_V"], float(uavg), rtol=0, atol=1e-9)
+    assert np.isclose(item["answerValue"], float(urms), rtol=0, atol=1e-9)
+    assert item["unit"] == "В"
+
+
+def verify_m6_rlc_impedance(item: dict) -> None:
+    p = item["params"]
+    r = Fraction(p["R"])
+    xl = Fraction(p["XL"])
+    xc = Fraction(p["XC"])
+    assert xl > 0 and xc > 0
+    z_sq = r * r + (xl - xc) * (xl - xc)
+    z = Fraction(p["Z"])
+    assert z * z == z_sq
+    i_a = Fraction(p["I_A"])
+    assert i_a * z == Fraction(p["U_V"])
+    p_w = i_a * i_a * r
+    assert item["answerValue"] == int(p_w)
+    assert p["isInductive"] == (xl > xc)
+    assert item["unit"] == "Вт"
+
+
+def verify_m6_tau_transient(item: dict) -> None:
+    p = item["params"]
+    if p["kind"] == "RC":
+        r = Fraction(p["R_kOhm"] * 1000)
+        c = Fraction(p["C_uF"], 1_000_000)
+        tau_ms = r * c * 1000
+        i0_ma = Fraction(p["U0_V"]) / r * 1000
+        assert tau_ms.denominator == 1 and i0_ma.denominator == 1
+        assert item["answerValue"] == int(tau_ms)
+        assert p["I0_mA"] == int(i0_ma)
+    elif p["kind"] == "RL":
+        r = Fraction(p["R_Ohm"])
+        l_h = Fraction(p["L_mH"], 1000)
+        tau_ms = (l_h / r) * 1000
+        iinf_a = Fraction(p["U0_V"]) / r
+        assert tau_ms.denominator == 1 and iinf_a.denominator == 1
+        assert item["answerValue"] == int(tau_ms)
+        assert p["Iinf_A"] == int(iinf_a)
+    else:
+        raise AssertionError(f"Unknown transient kind: {p['kind']}")
+    assert item["unit"] == "мс"
+
+
+def verify_m6_thomson_resonance(item: dict) -> None:
+    p = item["params"]
+    l_h = Fraction(p["L_mH"], 1000)
+    c_f = Fraction(p["C_uF"], 1_000_000)
+    r = Fraction(p["R_Ohm"])
+    omega0 = Fraction(p["omega0"])
+    # Check 1 / (L*C) == omega0^2 exactly!
+    assert omega0 * omega0 * l_h * c_f == 1, f"omega0^2 * L * C != 1 for seed {item['seed']}"
+    q = (omega0 * l_h) / r
+    assert q.denominator == 1 and int(q) == p["Q"]
+    assert item["answerValue"] == int(omega0)
+    assert item["unit"] == "рад/с"
+
+
 VERIFIERS = {
     "m1-coulomb-scale": verify_m1_coulomb_scale,
     "m1-millikan": verify_m1_millikan,
@@ -289,6 +355,10 @@ VERIFIERS = {
     "m5-straight-wire": verify_m5_straight_wire,
     "m5-lorentz-circle": verify_m5_lorentz_circle,
     "m5-faraday-inductance": verify_m5_faraday_inductance,
+    "m6-pwm-rms": verify_m6_pwm_rms,
+    "m6-rlc-impedance": verify_m6_rlc_impedance,
+    "m6-tau-transient": verify_m6_tau_transient,
+    "m6-thomson-resonance": verify_m6_thomson_resonance,
 }
 
 
@@ -371,6 +441,17 @@ def verify_bank(data: dict, errors: list[str]) -> dict[str, int]:
         if "examSubQuestions" in n and (not isinstance(n["examSubQuestions"], list) or not n["examSubQuestions"]):
             errors.append(f"Note {nid}: непорожній масив examSubQuestions обов'язковий")
         walk_strings(n, f"Note({nid})", errors)
+
+    # Full 28-question syllabus coverage check when all 6 modules are loaded
+    loaded = set(data.get("loadedModules", []))
+    if loaded == {"M1", "M2", "M3", "M4", "M5", "M6"}:
+        for qnum in range(1, 29):
+            if not any(n["questionNum"] == qnum for n in notes):
+                errors.append(f"Покриття: відсутній конспект для питання №{qnum}")
+            if not any(eq["questionNum"] == qnum for eq in equations):
+                errors.append(f"Покриття: відсутнє рівняння для питання №{qnum}")
+            if sum(1 for q in mcqs if q["questionNum"] == qnum) < 2:
+                errors.append(f"Покриття: менше 2 тестів для питання №{qnum}")
 
     return {"mcqs": len(mcqs), "equations": len(equations), "notes": len(notes)}
 

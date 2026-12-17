@@ -143,6 +143,63 @@
     }
   }
 
+  // Exact combinations for M6 hand-calculation generators:
+  const PWM_UM = [10, 20, 30, 40, 50, 100];
+  const PWM_K = [2, 3, 4, 5, 6, 7, 8, 9];
+
+  const PYTH_TRIPLES = [
+    [3, 4, 5],
+    [6, 8, 10],
+    [5, 12, 13],
+    [8, 15, 17],
+    [9, 12, 15],
+    [12, 16, 20],
+    [15, 20, 25]
+  ];
+  const RLC_X_BASE = [4, 6, 8, 10];
+  const RLC_I = [1, 2, 3, 4];
+
+  const RC_COMBOS = [];
+  for (const R_kOhm of [1, 2, 4, 5, 10]) {
+    for (const C_uF of [2, 5, 10, 20, 25, 50]) {
+      for (const U0_V of [10, 20, 40, 50, 100]) {
+        if (U0_V % R_kOhm === 0) {
+          RC_COMBOS.push({ R_kOhm, C_uF, U0_V, tau_ms: R_kOhm * C_uF, I0_mA: U0_V / R_kOhm });
+        }
+      }
+    }
+  }
+
+  const RL_COMBOS = [];
+  for (const R_Ohm of [2, 4, 5, 10, 20]) {
+    for (const L_mH of [20, 40, 50, 80, 100, 200]) {
+      for (const U0_V of [10, 20, 40, 50, 100]) {
+        if (L_mH % R_Ohm === 0 && U0_V % R_Ohm === 0) {
+          RL_COMBOS.push({ R_Ohm, L_mH, U0_V, tau_ms: L_mH / R_Ohm, Iinf_A: U0_V / R_Ohm });
+        }
+      }
+    }
+  }
+
+  const THOMSON_COMBOS = [];
+  for (const L_mH of [10, 20, 25, 40, 50, 80, 100, 200]) {
+    for (const C_uF of [1, 2, 4, 5, 10, 20, 25, 40, 50]) {
+      for (const k of [1, 2, 4, 5, 10, 20]) {
+        if (L_mH * C_uF === 10 * k * k) {
+          const omega0 = 10000 / k;
+          for (const R_Ohm of [2, 4, 5, 10, 20, 25, 50]) {
+            if ((omega0 * L_mH) % (1000 * R_Ohm) === 0) {
+              const Q = (omega0 * L_mH) / (1000 * R_Ohm);
+              if (Q >= 2 && Q <= 50) {
+                THOMSON_COMBOS.push({ L_mH, C_uF, R_Ohm, omega0, Q });
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   const GENERATORS = [
     {
       id: "m1-coulomb-scale",
@@ -589,6 +646,166 @@
           ],
           dimCheck: "$[\\mathcal{E}_s] = \\frac{\\text{Гн}\\cdot\\text{А}}{\\text{с}} = \\text{В}$; $[W_m] = \\text{Гн}\\cdot\\text{А}^2 = \\text{Дж}$.",
           pitfall: "Забувають двійку в знаменнику енергії $L I^2/2$ або гублять переведення мГн і мс у СІ."
+        };
+      }
+    },
+    {
+      id: "m6-pwm-rms",
+      moduleId: "M6",
+      questionNum: 22,
+      title: "ШІМ-сигнал: середнє та діюче (RMS) значення",
+      summary: "Ручний розрахунок середньої та середньоквадратичної напруги прямокутного імпульсного сигналу.",
+      generate(seed) {
+        const rng = mulberry32((seed >>> 0) ^ 0x61616161);
+        const Um_V = pick(rng, PWM_UM);
+        const k = pick(rng, PWM_K);
+        const D_pct = k * k;
+        const D = D_pct / 100;
+        const Uavg_V = (D_pct * Um_V) / 100;
+        const Urms_V = (k * Um_V) / 10;
+
+        return {
+          id: "m6-pwm-rms",
+          seed: Number(seed) || 1,
+          moduleId: "M6",
+          questionNum: 22,
+          title: "ШІМ-сигнал: середнє та діюче (RMS) значення",
+          prompt: `Однополярний прямокутний ШІМ-сигнал (від $0$ до $U_m = ${Um_V}\\text{ В}$) має коефіцієнт заповнення $D = ${fmtNum(D)}$ ($${D_pct}\\%$). Знайдіть середнє значення напруги $U_{\\text{сер}}$ та діюче (RMS) значення $U_{\\text{rms}}$ (у В).`,
+          params: { Um_V, k, D_pct, D, Uavg_V, Urms_V },
+          answerValue: Urms_V,
+          answerText: `U_rms = ${fmtNum(Urms_V)} В, U_сер = ${fmtNum(Uavg_V)} В`,
+          unit: "В",
+          steps: [
+            `Середнє значення однополярного прямокутного сигналу: $U_{\\text{сер}} = D\\,U_m = ${fmtNum(D)}\\cdot ${Um_V} = ${fmtNum(Uavg_V)}\\text{ В}$.`,
+            `Діюче (середньоквадратичне) значення: $U_{\\text{rms}} = \\sqrt{D}\\,U_m = \\sqrt{${fmtNum(D)}}\\cdot ${Um_V} = ${fmtNum(k / 10)}\\cdot ${Um_V} = ${fmtNum(Urms_V)}\\text{ В}$.`
+          ],
+          dimCheck: "$[U_{\\text{сер}}] = [U_{\\text{rms}}] = \\text{В}$ ($D$ безрозмірна).",
+          pitfall: "Застосовують формулу $U_m/\\sqrt{2}$ (яка працює тільки для синусоїди) або забувають корінь $\\sqrt{D}$."
+        };
+      }
+    },
+    {
+      id: "m6-rlc-impedance",
+      moduleId: "M6",
+      questionNum: 25,
+      title: "Послідовне RLC-коло: імпеданс, струм і потужність",
+      summary: "Закон Ома для змінного струму на піфагорових трійках та визначення характеру навантаження.",
+      generate(seed) {
+        const rng = mulberry32((seed >>> 0) ^ 0x62626262);
+        const [R, dX, Z] = pick(rng, PYTH_TRIPLES);
+        const isInductive = rng() >= 0.5;
+        const baseX = pick(rng, RLC_X_BASE);
+        const XL = isInductive ? baseX + dX : baseX;
+        const XC = isInductive ? baseX : baseX + dX;
+        const I_A = pick(rng, RLC_I);
+        const U_V = I_A * Z;
+        const P_W = I_A * I_A * R;
+        const phaseText = isInductive
+          ? "φ > 0 (струм відстає від напруги, індуктивний характер)"
+          : "φ < 0 (струм випереджає напругу, ємнісний характер)";
+
+        return {
+          id: "m6-rlc-impedance",
+          seed: Number(seed) || 1,
+          moduleId: "M6",
+          questionNum: 25,
+          title: "Послідовне RLC-коло: імпеданс, струм і потужність",
+          prompt: `Послідовне $RLC$-коло з параметрами $R = ${R}\\text{ Ом}$, $X_L = ${XL}\\text{ Ом}$, $X_C = ${XC}\\text{ Ом}$ підключено до джерела гармонічної напруги з діючим значенням $U = ${U_V}\\text{ В}$. Визначте: імпеданс $Z$, діючий струм $I$, активну потужність $P$ (у Вт) та знак фазового зсуву $\\varphi$.`,
+          params: { R, XL, XC, Z, isInductive, I_A, U_V, P_W },
+          answerValue: P_W,
+          answerText: `P = ${P_W} Вт (Z = ${Z} Ом, I = ${I_A} А, ${phaseText})`,
+          unit: "Вт",
+          steps: [
+            `Імпеданс кола: $Z = \\sqrt{R^2 + (X_L - X_C)^2} = \\sqrt{${R}^2 + (${XL} - ${XC})^2} = \\sqrt{${R * R} + ${dX * dX}} = ${Z}\\text{ Ом}$.`,
+            `Діючий струм: $I = \\frac{U}{Z} = \\frac{${U_V}}{${Z}} = ${I_A}\\text{ А}$.`,
+            `Активна потужність виділяється лише на активному опорі: $P = I^2 R = ${I_A}^2\\cdot ${R} = ${P_W}\\text{ Вт}$ (або $U I \\cos\\varphi$, де $\\cos\\varphi = R/Z$).`,
+            `Оскільки $X_L = ${XL} ${isInductive ? ">" : "<"} X_C = ${XC}$, маємо ${phaseText}.`
+          ],
+          dimCheck: "$[Z] = \\text{Ом}$, $[I] = \\frac{\\text{В}}{\\text{Ом}} = \\text{А}$, $[P] = \\text{А}^2\\cdot\\text{Ом} = \\text{Вт}$.",
+          pitfall: "Додають $X_L + X_C$ замість різниці $X_L - X_C$ або рахують активну потужність як $I^2 Z$ замість $I^2 R$."
+        };
+      }
+    },
+    {
+      id: "m6-tau-transient",
+      moduleId: "M6",
+      questionNum: 26,
+      title: "Перехідні процеси в RC- та RL-колах: стала часу",
+      summary: "Обчислення сталої часу τ та граничних значень струму при комутації.",
+      generate(seed) {
+        const rng = mulberry32((seed >>> 0) ^ 0x63636363);
+        const isRC = rng() >= 0.5;
+        if (isRC) {
+          const c = pick(rng, RC_COMBOS);
+          return {
+            id: "m6-tau-transient",
+            seed: Number(seed) || 1,
+            moduleId: "M6",
+            questionNum: 26,
+            title: "Перехідні процеси в RC- та RL-колах: стала часу",
+            prompt: `Незаряджений конденсатор ємністю $C = ${c.C_uF}\\text{ мкФ}$ підключають через резистор $R = ${c.R_kOhm}\\text{ кОм}$ до джерела постійної напруги $U_0 = ${c.U0_V}\\text{ В}$. Знайдіть сталу часу $\\tau$ (у мс) та початковий струм $I_0$ у мить замикання ключа.`,
+            params: { kind: "RC", R_kOhm: c.R_kOhm, C_uF: c.C_uF, U0_V: c.U0_V, tau_ms: c.tau_ms, I0_mA: c.I0_mA },
+            answerValue: c.tau_ms,
+            answerText: `τ = ${c.tau_ms} мс, I₀ = ${c.I0_mA} мА`,
+            unit: "мс",
+            steps: [
+              `Стала часу $RC$-кола: $\\tau_{RC} = R C = (${c.R_kOhm}\\cdot 10^3\\text{ Ом})\\cdot(${c.C_uF}\\cdot 10^{-6}\\text{ Ф}) = ${c.tau_ms}\\cdot 10^{-3}\\text{ с} = ${c.tau_ms}\\text{ мс}$.`,
+              `За 1-м законом комутації при $t = 0_+$ напруга на конденсаторі $u_C(0_+) = 0$, тож уся напруга $U_0$ падає на резисторі: $I_0 = \\frac{U_0}{R} = \\frac{${c.U0_V}}{${c.R_kOhm}\\cdot 10^3} = ${c.I0_mA}\\text{ мА}$.`
+            ],
+            dimCheck: "$[\\tau_{RC}] = \\text{Ом}\\cdot\\text{Ф} = \\frac{\\text{В}}{\\text{А}}\\cdot\\frac{\\text{Кл}}{\\text{В}} = \\frac{\\text{А}\\cdot\\text{с}}{\\text{А}} = \\text{с}$ ($1\\text{ кОм}\\cdot 1\\text{ мкФ} = 1\\text{ мс}$).",
+            pitfall: "Плутають степені $10^3\\cdot 10^{-6} = 10^{-3}$ або вважають, що в момент замикання струм зарядки $RC$-кола дорівнює нулю."
+          };
+        }
+
+        const c = pick(rng, RL_COMBOS);
+        return {
+          id: "m6-tau-transient",
+          seed: Number(seed) || 1,
+          moduleId: "M6",
+          questionNum: 26,
+          title: "Перехідні процеси в RC- та RL-колах: стала часу",
+          prompt: `Котушку з індуктивністю $L = ${c.L_mH}\\text{ мГн}$ (із нульовим початковим струмом) та послідовним резистором $R = ${c.R_Ohm}\\text{ Ом}$ підключають до джерела постійної напруги $U_0 = ${c.U0_V}\\text{ В}$. Знайдіть сталу часу $\\tau$ (у мс) та усталений струм $I_\\infty$.`,
+          params: { kind: "RL", R_Ohm: c.R_Ohm, L_mH: c.L_mH, U0_V: c.U0_V, tau_ms: c.tau_ms, Iinf_A: c.Iinf_A },
+          answerValue: c.tau_ms,
+          answerText: `τ = ${c.tau_ms} мс, I_∞ = ${c.Iinf_A} А`,
+          unit: "мс",
+          steps: [
+            `Стала часу $RL$-кола: $\\tau_{RL} = \\frac{L}{R} = \\frac{${c.L_mH}\\cdot 10^{-3}\\text{ Гн}}{${c.R_Ohm}\\text{ Ом}} = ${c.tau_ms}\\cdot 10^{-3}\\text{ с} = ${c.tau_ms}\\text{ мс}$.`,
+            `При $t = 0_+$ струм дорівнює $0$, а після завершення перехідного процесу ($t \\gg \\tau$) $dI/dt \\to 0$ і $I_\\infty = \\frac{U_0}{R} = \\frac{${c.U0_V}}{${c.R_Ohm}} = ${c.Iinf_A}\\text{ А}$.`
+          ],
+          dimCheck: "$[\\tau_{RL}] = \\frac{\\text{Гн}}{\\text{Ом}} = \\frac{\\text{В}\\cdot\\text{с}/\\text{А}}{\\text{В}/\\text{А}} = \\text{с}$ ($1\\text{ мГн}/1\\text{ Ом} = 1\\text{ мс}$).",
+          pitfall: "Записують $\\tau_{RL} = R\\cdot L$ замість $L/R$."
+        };
+      }
+    },
+    {
+      id: "m6-thomson-resonance",
+      moduleId: "M6",
+      questionNum: 28,
+      title: "Резонансна частота та добротність RLC-контуру",
+      summary: "Обчислення власної частоти ω₀ = 1/√(LC) та добротності Q без калькулятора.",
+      generate(seed) {
+        const rng = mulberry32((seed >>> 0) ^ 0x64646464);
+        const c = pick(rng, THOMSON_COMBOS);
+
+        return {
+          id: "m6-thomson-resonance",
+          seed: Number(seed) || 1,
+          moduleId: "M6",
+          questionNum: 28,
+          title: "Резонансна частота та добротність RLC-контуру",
+          prompt: `Послідовний коливальний контур складається з котушки індуктивністю $L = ${c.L_mH}\\text{ мГн}$, конденсатора ємністю $C = ${c.C_uF}\\text{ мкФ}$ та резистора $R = ${c.R_Ohm}\\text{ Ом}$. Знайдіть резонансну циклічну частоту $\\omega_0$ (у рад/с) та добротність контуру $Q$.`,
+          params: { L_mH: c.L_mH, C_uF: c.C_uF, R_Ohm: c.R_Ohm, omega0: c.omega0, Q: c.Q },
+          answerValue: c.omega0,
+          answerText: `ω₀ = ${c.omega0} рад/с, Q = ${c.Q}`,
+          unit: "рад/с",
+          steps: [
+            `Обчислюємо добуток у СІ: $L C = (${c.L_mH}\\cdot 10^{-3})\\cdot(${c.C_uF}\\cdot 10^{-6}) = ${c.L_mH * c.C_uF}\\cdot 10^{-9}\\text{ с}^2 = ${(c.L_mH * c.C_uF) / 10}\\cdot 10^{-8}\\text{ с}^2$.`,
+            `Резонансна циклічна частота: $\\omega_0 = \\frac{1}{\\sqrt{LC}} = ${c.omega0}\\text{ рад/с}$.`,
+            `Добротність контуру: $Q = \\frac{\\omega_0 L}{R} = \\frac{${c.omega0}\\cdot ${fmtNum(c.L_mH / 1000)}}{${c.R_Ohm}} = ${c.Q}$.`
+          ],
+          dimCheck: "$[\\omega_0] = (\\text{Гн}\\cdot\\text{Ф})^{-1/2} = \\text{с}^{-1}\\;(\\text{рад/с})$; добротність $Q$ безрозмірна.",
+          pitfall: "Гублять $10^{-9}$ під коренем (щоб корінь добувався точно, зручно зводити показник $10$ до парного степеня, напр. $10^{-8}$ або $10^{-6}$)."
         };
       }
     }
