@@ -164,21 +164,11 @@
   function renderHeroStats() {
     const mcqDone = Object.keys(state.mcqResults).length;
     const mcqOk = Object.values(state.mcqResults).filter((v) => v === "ok").length;
-    const stats = [
-      { val: DATA.mcqs.length, lbl: "тестів" },
-      { val: DATA.equations.length, lbl: "рівнянь" },
-      { val: DATA.notes.length, lbl: "конспектів" },
-      { val: `${mcqOk}/${mcqDone || 0}`, lbl: "тестів вірно" }
-    ];
-    document.getElementById("hero-stats").innerHTML = stats
-      .map(
-        (s) => `
-        <div class="stat-card">
-          <div class="stat-val">${esc(s.val)}</div>
-          <div class="stat-lbl">${esc(s.lbl)}</div>
-        </div>`
-      )
-      .join("");
+    document.getElementById("hero-stats").innerHTML =
+      `<span><strong>${mcqOk}/${mcqDone}</strong> вірно</span>` +
+      `<span class="sep">·</span><span>${DATA.mcqs.length} тестів</span>` +
+      `<span class="sep">·</span><span>${DATA.equations.length} рівн.</span>` +
+      `<span class="sep">·</span><span>${DATA.notes.length} тем</span>`;
   }
 
   function getActivePlan() {
@@ -301,25 +291,11 @@
 
   /* ================= 1. ОГЛЯД ================= */
   function renderOverview() {
-    const loadedLabel = DATA.loadedModules.length
-      ? `${DATA.loadedModules.length}/6 модулів (${DATA.loadedModules.join(", ")})`
-      : "модулі готуються";
     const plan = getActivePlan();
     const doneSteps = plan ? plan.steps.filter((st) => isStepDone(st)).length : 0;
     const nextStep = plan ? plan.steps.find((st) => !isStepDone(st)) : null;
 
     return `
-      <section class="cta-bar">
-        <div>
-          <div class="cta-title">Активно ${esc(loadedLabel)} · Іспит 18.12 о 16:00</div>
-          <div class="cta-desc">${DATA.mcqs.length} тестів (миттєва перевірка), ${DATA.equations.length} рівнянь, ${DATA.notes.length} розгорнутих конспектів та seed-задачі без калькулятора.</div>
-        </div>
-        <div class="q-actions" style="margin-top:0;">
-          <a href="#plan" class="btn btn-primary">План підготовки (80/20)</a>
-          <a href="#exam" class="btn">Пробний іспит</a>
-        </div>
-      </section>
-
       ${
         plan
           ? `
