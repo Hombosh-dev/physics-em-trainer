@@ -228,6 +228,55 @@ def verify_m3_ohm_full(item: dict) -> None:
     assert item["unit"] == "Вт"
 
 
+def verify_m4_bandgap_photon(item: dict) -> None:
+    p = item["params"]
+    eg = Fraction(p["Eg_meV"], 1000)
+    hc = Fraction(1240)
+    l_max = hc / eg
+    assert l_max.denominator == 1 and 400 <= int(l_max) <= 2000
+    assert item["answerValue"] == int(l_max)
+    assert p["excites"] == (p["lambdaTest_nm"] <= int(l_max))
+    assert item["unit"] == "нм"
+
+
+def verify_m5_straight_wire(item: dict) -> None:
+    p = item["params"]
+    i_a = Fraction(p["I"])
+    r_m = Fraction(p["R_cm"], 100)
+    # mu0 / (2*pi) = 2e-7 H/m
+    b_t = Fraction(2, 10**7) * i_a / r_m
+    b_ut = b_t * 1_000_000
+    assert b_ut.denominator == 1 and 5 <= int(b_ut) <= 200
+    assert item["answerValue"] == int(b_ut)
+    assert item["unit"] == "мкТл"
+
+
+def verify_m5_lorentz_circle(item: dict) -> None:
+    p = item["params"]
+    qm = Fraction(p["k"] * 10**7)
+    b_t = Fraction(p["B_mT"], 1000)
+    v_ms = Fraction(p["v_5"] * 10**5)
+    r_m = v_ms / (qm * b_t)
+    r_cm = r_m * 100
+    assert r_cm.denominator == 1 and 1 <= int(r_cm) <= 50
+    assert item["answerValue"] == int(r_cm)
+    assert item["unit"] == "см"
+
+
+def verify_m5_faraday_inductance(item: dict) -> None:
+    p = item["params"]
+    l_h = Fraction(p["L_mH"], 1000)
+    i_a = Fraction(p["I"])
+    dt_s = Fraction(p["dt_ms"], 1000)
+
+    es_v = l_h * i_a / dt_s
+    wm_mj = Fraction(1, 2) * l_h * i_a * i_a * 1000
+    assert es_v.denominator == 1 and int(es_v) == p["Es_V"]
+    assert wm_mj.denominator == 1 and int(wm_mj) == p["Wm_mJ"]
+    assert item["answerValue"] == int(wm_mj)
+    assert item["unit"] == "мДж"
+
+
 VERIFIERS = {
     "m1-coulomb-scale": verify_m1_coulomb_scale,
     "m1-millikan": verify_m1_millikan,
@@ -236,6 +285,10 @@ VERIFIERS = {
     "m2-work-potential": verify_m2_work_potential,
     "m3-capacitor-dielectric": verify_m3_capacitor_dielectric,
     "m3-ohm-full": verify_m3_ohm_full,
+    "m4-bandgap-photon": verify_m4_bandgap_photon,
+    "m5-straight-wire": verify_m5_straight_wire,
+    "m5-lorentz-circle": verify_m5_lorentz_circle,
+    "m5-faraday-inductance": verify_m5_faraday_inductance,
 }
 
 

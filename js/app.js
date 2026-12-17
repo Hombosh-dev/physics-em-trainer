@@ -573,102 +573,104 @@
       ${
         note
           ? `
-        <article class="panel prose-block">
-          <div class="q-top">
-            <div class="badges">
-              <span class="badge badge-accent">Питання №${note.questionNum}</span>
-              <span class="badge">${esc(note.source)}</span>
+        <div class="note-layout">
+          <article class="panel prose-block">
+            <div class="q-top">
+              <div class="badges">
+                <span class="badge badge-accent">Питання №${note.questionNum}</span>
+                <span class="badge">${esc(note.source)}</span>
+              </div>
+              <span class="badge ${checkedCount === 5 ? "badge-ok" : "badge-warn"}">Готовність: ${checkedCount}/5</span>
             </div>
-            <span class="badge ${checkedCount === 5 ? "badge-ok" : "badge-warn"}">Готовність: ${checkedCount}/5</span>
-          </div>
-          <h2>${esc(note.title)}</h2>
-          <p style="margin-top:10px;">${esc(note.summary)}</p>
+            <h2>${esc(note.title)}</h2>
+            <p style="margin-top:8px;">${esc(note.summary)}</p>
 
-          ${note.sections
-            .map(
-              (s) => `
-            <div class="note-section">
-              <h3>${esc(s.heading)}</h3>
-              <ul>
-                ${s.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
-              </ul>
-            </div>`
-            )
-            .join("")}
+            ${note.sections
+              .map(
+                (s) => `
+              <div class="note-section">
+                <h3>${esc(s.heading)}</h3>
+                <ul>
+                  ${s.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
+                </ul>
+              </div>`
+              )
+              .join("")}
 
-          <div class="note-section">
-            <h3>Ключові формули теми</h3>
+            ${
+              note.derivation?.length
+                ? `
+              <div class="note-section">
+                <h3>Покрокове виведення (на повний бал)</h3>
+                <ol class="rules-list">
+                  ${note.derivation.map((step) => `<li>${esc(step)}</li>`).join("")}
+                </ol>
+              </div>`
+                : ""
+            }
+
+            ${
+              note.examSubQuestions?.length
+                ? `
+              <div class="note-section">
+                <h3>Що ще можуть уточнити в білеті</h3>
+                <ul>
+                  ${note.examSubQuestions.map((sq) => `<li>${esc(sq)}</li>`).join("")}
+                </ul>
+              </div>`
+                : ""
+            }
+          </article>
+
+          <aside class="panel note-side">
+            <h3 style="font-size:0.95rem; margin-bottom:10px;">Ключові формули, рисунок і чекліст</h3>
             ${note.keyFormulas
               .map(
                 (f) => `
               <div style="margin-bottom:8px;">
-                <span class="muted" style="font-size:13px;">${esc(f.label)}:</span>
+                <span class="muted" style="font-size:12.5px;">${esc(f.label)}:</span>
                 <div class="formula-display">$$${esc(f.tex)}$$</div>
               </div>`
               )
               .join("")}
-          </div>
 
-          ${
-            note.derivation?.length
-              ? `
+            ${
+              note.diagramHint
+                ? `
+              <div class="note-section">
+                <h3>Що намалювати на іспиті</h3>
+                <div class="diagram-box">${esc(note.diagramHint)}</div>
+              </div>`
+                : ""
+            }
+
             <div class="note-section">
-              <h3>Покрокове виведення (на повний бал)</h3>
-              <ol class="rules-list">
-                ${note.derivation.map((step) => `<li>${esc(step)}</li>`).join("")}
-              </ol>
-            </div>`
-              : ""
-          }
-
-          ${
-            note.diagramHint
-              ? `
-            <div class="note-section">
-              <h3>Що намалювати на іспиті</h3>
-              <div class="diagram-box">${esc(note.diagramHint)}</div>
-            </div>`
-              : ""
-          }
-
-          ${
-            note.examSubQuestions?.length
-              ? `
-            <div class="note-section">
-              <h3>Що ще можуть уточнити в білеті</h3>
-              <ul>
-                ${note.examSubQuestions.map((sq) => `<li>${esc(sq)}</li>`).join("")}
-              </ul>
-            </div>`
-              : ""
-          }
-
-          <div class="note-section">
-            <h3>На що звертати увагу (типові пастки)</h3>
-            ${note.pitfalls.map((p) => `<div class="pitfall">${esc(p)}</div>`).join("")}
-          </div>
-
-          <div class="note-section">
-            <h3>Чекліст самоперевірки на 5 балів</h3>
-            <div class="checklist">
-              ${note.checklist
-                .map(
-                  (item, i) => `
-                <label class="check-item">
-                  <input type="checkbox" data-note-check="${esc(note.id)}" data-check-idx="${i}" ${checks[i] ? "checked" : ""} />
-                  <span>${esc(item)}</span>
-                </label>`
-                )
-                .join("")}
+              <h3>Типові пастки</h3>
+              ${note.pitfalls.map((p) => `<div class="pitfall">${esc(p)}</div>`).join("")}
             </div>
-          </div>
-        </article>`
+
+            <div class="note-section">
+              <h3>Чекліст на 5 балів</h3>
+              <div class="checklist">
+                ${note.checklist
+                  .map(
+                    (item, i) => `
+                  <label class="check-item">
+                    <input type="checkbox" data-note-check="${esc(note.id)}" data-check-idx="${i}" ${checks[i] ? "checked" : ""} />
+                    <span>${esc(item)}</span>
+                  </label>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+          </aside>
+        </div>`
           : `
         <article class="panel prose-block">
           <span class="badge badge-warn">Готується у Кроці 3</span>
           <h2 style="margin-top:10px;">Пит. №${qMeta.num}. ${esc(qMeta.title)}</h2>
           <p class="muted" style="margin-top:8px;">
-            Після підтвердження пілота <strong>M1</strong> ми наповнимо цей модуль повним конспектом за слайдами <code>${esc(mod.lecture)}</code>, тестами та рівняннями.
+            Цей модуль готується за слайдами <code>${esc(mod.lecture)}</code> і буде доступний після наступної порції оновлення.
           </p>
         </article>`
       }
@@ -908,113 +910,147 @@
       .map(([id, score]) => ({ score, item: DATA.equations.find((e) => e.id === id) }))
       .filter((x) => x.item);
 
+    const missedCalc = Object.entries(state.calcResults)
+      .filter(([, v]) => v === "err")
+      .map(([key]) => {
+        const [genId, seed] = key.split(":");
+        const g = GEN.GENERATORS.find((x) => x.id === genId);
+        return { key, genId, seed, title: g ? g.title : genId };
+      });
+
     const acc = mcqEntries.length ? Math.round((mcqOk / mcqEntries.length) * 100) : 0;
+    const loadedMods = DATA.MODULES.filter((m) => isModuleLoaded(m.id));
+    const weakOtherCount = missedEqs.length + missedCalc.length;
 
     return `
-      <div class="metrics-4">
-        <div class="stat-card"><div class="stat-val">${mcqEntries.length}</div><div class="stat-lbl">тестів пройдено</div></div>
-        <div class="stat-card"><div class="stat-val" style="color:var(--ok);">${acc}%</div><div class="stat-lbl">точність тестів</div></div>
-        <div class="stat-card"><div class="stat-val" style="color:var(--err);">${missedMcqs.length + missedEqs.length}</div><div class="stat-lbl">до повторення</div></div>
-        <div class="stat-card"><div class="stat-val">${state.examHistory.length}</div><div class="stat-lbl">пробних іспитів</div></div>
+      <div class="mistakes-header">
+        <h2>Мої помилки</h2>
+        <span class="badge badge-ok">Прогрес зберігається лише в цьому браузері.</span>
       </div>
 
-      <section class="panel">
-        <div class="q-top">
-          <h2>Помилки у тестах (${missedMcqs.length})</h2>
+      <div class="metrics-4">
+        <div>
+          <div class="kpi-num">${mcqEntries.length}</div>
+          <div class="kpi-lbl">різних тестів пройдено</div>
+        </div>
+        <div>
+          <div class="kpi-num">${acc}%</div>
+          <div class="kpi-lbl">правильних відповідей</div>
+        </div>
+        <div>
+          <div class="kpi-num">${missedMcqs.length}</div>
+          <div class="kpi-lbl">тестів з помилкою</div>
+        </div>
+        <div>
+          <div class="kpi-num">${weakOtherCount}</div>
+          <div class="kpi-lbl">слабких рівнянь / задач</div>
+        </div>
+      </div>
+
+      <div class="mistakes-grid">
+        <div class="mistakes-col">
+          <h3>Тести за модулями</h3>
+          ${loadedMods
+            .map((m) => {
+              const modMcqs = DATA.mcqs.filter((q) => q.moduleId === m.id);
+              const total = modMcqs.length;
+              const errCount = modMcqs.filter((q) => {
+                const r = state.mcqResults[q.id];
+                return r === "err" || r === "no_why";
+              }).length;
+              const errPct = total ? Math.round((errCount / total) * 100) : 0;
+              return `
+                <div class="mod-stat-row">
+                  <div class="mod-stat-head">
+                    <button class="mod-link" data-mistakes-mod="${esc(m.id)}">${esc(m.short)}. ${esc(m.title)}</button>
+                    <span class="muted mono" style="font-size:12px;">${errCount} помил. / ${total}</span>
+                  </div>
+                  <div class="mod-bar-track">
+                    <div class="mod-bar-err" style="width:${errPct}%;"></div>
+                  </div>
+                </div>`;
+            })
+            .join("")}
           ${
             missedMcqs.length
-              ? `<button class="btn btn-sm btn-primary" id="mistakes-drill-tests">Відпрацювати помилки</button>`
+              ? `<div style="margin-top:14px;">
+                   <button class="btn btn-primary" id="mistakes-drill-tests">Повторити помилкові тести (${missedMcqs.length})</button>
+                 </div>`
               : ""
           }
         </div>
-        ${
-          missedMcqs.length
-            ? missedMcqs
-                .map(
-                  ({ status, item }) => `
-              <div class="err-row">
-                <div>
-                  <span class="badge ${status === "no_why" ? "badge-warn" : "badge-err"}">${status === "no_why" ? "Без «чому»" : "Помилка"}</span>
-                  <strong style="margin-left:6px;">${esc(item.moduleId)} · Пит. №${item.questionNum}:</strong>
-                  <span>${esc(item.prompt)}</span>
-                </div>
-              </div>`
-                )
-                .join("")
-            : `<p class="muted" style="margin:0;">Немає зафіксованих помилок у тестах.</p>`
-        }
-      </section>
 
-      <section class="panel">
-        <div class="q-top">
-          <h2>Слабкі формули з блоку рівнянь (${missedEqs.length})</h2>
+        <div class="mistakes-col">
+          <h3>Рівняння і задачі, де помилялися</h3>
           ${
-            missedEqs.length
-              ? `<button class="btn btn-sm" id="mistakes-drill-eqs">Перейти до тренажера рівнянь</button>`
-              : ""
+            weakOtherCount
+              ? `<div class="panel" style="margin-bottom:12px;">
+                   ${missedEqs
+                     .map(
+                       ({ score, item }) => `
+                     <div class="err-row">
+                       <div>
+                         <span class="badge badge-warn">${score}/2 б.</span>
+                         <strong style="margin-left:6px;">${esc(item.title)}</strong>
+                       </div>
+                       <button class="btn btn-sm" data-mistakes-eq="${esc(item.moduleId)}">Повторити</button>
+                     </div>`
+                     )
+                     .join("")}
+                   ${missedCalc
+                     .map(
+                       (c) => `
+                     <div class="err-row">
+                       <div>
+                         <span class="badge badge-err">seed #${esc(c.seed)}</span>
+                         <strong style="margin-left:6px;">${esc(c.title)}</strong>
+                       </div>
+                       <button class="btn btn-sm" data-mistakes-calc="${esc(c.genId)}" data-seed="${esc(c.seed)}">Відкрити</button>
+                     </div>`
+                     )
+                     .join("")}
+                 </div>`
+              : `<div class="empty-dashed">Немає позначених помилок.</div>`
           }
+          <button class="btn btn-warn" id="reset-progress-btn">Скинути весь прогрес</button>
         </div>
-        ${
-          missedEqs.length
-            ? missedEqs
-                .map(
-                  ({ score, item }) => `
-              <div class="err-row">
-                <div>
-                  <span class="badge badge-warn">${score}/2 б.</span>
-                  <strong style="margin-left:6px;">${esc(item.title)}</strong>
-                  <span class="muted"> (${esc(item.source)})</span>
-                </div>
-              </div>`
-                )
-                .join("")
-            : `<p class="muted" style="margin:0;">Немає слабких рівнянь.</p>`
-        }
-      </section>
+      </div>
 
-      <section class="panel">
-        <h2>Історія пробних іспитів</h2>
-        ${
-          state.examHistory.length
-            ? state.examHistory
-                .map(
-                  (h) => `
-              <div class="err-row">
-                <span class="mono">${esc(h.date)} · Пресет ${esc(h.presetId)}</span>
-                <span class="badge badge-accent">${h.total} / ${h.max} б.</span>
-              </div>`
-                )
-                .join("")
-            : `<p class="muted" style="margin:0;">Спроб пробного іспиту ще не було.</p>`
-        }
-      </section>
+      <div class="mistakes-grid" style="margin-bottom:0;">
+        <section class="panel" style="margin-bottom:0;">
+          <h2>Історія пробних іспитів</h2>
+          ${
+            state.examHistory.length
+              ? state.examHistory
+                  .map(
+                    (h) => `
+                <div class="err-row">
+                  <span class="mono">${esc(h.date)} · Пресет ${esc(h.presetId)}</span>
+                  <span class="badge badge-accent">${h.total} / ${h.max} б.</span>
+                </div>`
+                  )
+                  .join("")
+              : `<p class="muted" style="margin:0;">Спроб пробного іспиту ще не було.</p>`
+          }
+        </section>
 
-      <section class="panel">
-        <h2>Мої нотатки про типові пастки</h2>
-        <form class="note-form" id="note-form">
-          <input type="text" id="note-input" placeholder="Запиши формулу або пастку, щоб не забути на іспиті..." required />
-          <button type="submit" class="btn btn-primary">+ Нотатка</button>
-        </form>
-        ${state.notes
-          .map(
-            (n, i) => `
-          <div class="note-item">
-            <span>${esc(n)}</span>
-            <button class="btn btn-sm" data-del-note="${i}">Видалити</button>
-          </div>`
-          )
-          .join("")}
-      </section>
-
-      <section class="panel">
-        <div class="q-top" style="margin-bottom:0;">
-          <div>
-            <h2>Скидання прогресу</h2>
-            <p class="muted" style="margin:4px 0 0;">Очищує збережені результати тестів, формул і пробних іспитів у <code>localStorage</code>.</p>
-          </div>
-          <button class="btn btn-err" id="reset-progress-btn">Скинути прогрес</button>
-        </div>
-      </section>
+        <section class="panel" style="margin-bottom:0;">
+          <h2>Мої нотатки про типові пастки</h2>
+          <form class="note-form" id="note-form">
+            <input type="text" id="note-input" placeholder="Запиши формулу або пастку, щоб не забути..." required />
+            <button type="submit" class="btn btn-primary">+ Нотатка</button>
+          </form>
+          ${state.notes
+            .map(
+              (n, i) => `
+            <div class="note-item">
+              <span>${esc(n)}</span>
+              <button class="btn btn-sm" data-del-note="${i}">Видалити</button>
+            </div>`
+            )
+            .join("")}
+        </section>
+      </div>
     `;
   }
 
@@ -1349,14 +1385,32 @@
     });
 
     // Mistakes tab
+    app.querySelectorAll("[data-mistakes-mod]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        testFilter.module = btn.dataset.mistakesMod;
+        testFilter.status = "all";
+        location.hash = "#tests";
+      });
+    });
     document.getElementById("mistakes-drill-tests")?.addEventListener("click", () => {
       testFilter.status = "wrong";
       testFilter.module = "all";
       location.hash = "#tests";
     });
-    document.getElementById("mistakes-drill-eqs")?.addEventListener("click", () => {
-      formulaState.mode = "drill";
-      location.hash = "#formulas";
+    app.querySelectorAll("[data-mistakes-eq]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        formulaState.module = btn.dataset.mistakesEq || "all";
+        formulaState.mode = "drill";
+        location.hash = "#formulas";
+      });
+    });
+    app.querySelectorAll("[data-mistakes-calc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        calcState.genId = btn.dataset.mistakesCalc;
+        calcState.seed = Number(btn.dataset.seed) || 1;
+        calcState.revealed = false;
+        location.hash = "#calc";
+      });
     });
     document.getElementById("note-form")?.addEventListener("submit", (e) => {
       e.preventDefault();

@@ -98,6 +98,51 @@
     }
   }
 
+  // Exact combinations for M4 & M5 hand-calculation generators:
+  const BANDGAP_MEV = [620, 1240, 1550, 2000, 2480, 3100];
+  const BANDGAP_DELTAS = [-200, -100, 150, 300];
+
+  const WIRE_COMBOS = [];
+  for (const I of [2, 3, 4, 5, 6, 8, 10, 12, 15, 20]) {
+    for (const R_cm of [2, 4, 5, 8, 10, 20]) {
+      if ((20 * I) % R_cm === 0) {
+        const B_uT = (20 * I) / R_cm;
+        if (B_uT >= 5 && B_uT <= 200) {
+          WIRE_COMBOS.push({ I, R_cm, B_uT });
+        }
+      }
+    }
+  }
+
+  const LORENTZ_COMBOS = [];
+  for (const k of [1, 2, 4, 5, 8, 10]) {
+    for (const B_mT of [100, 200, 250, 400, 500]) {
+      for (const v_5 of [1, 2, 4, 5, 6, 8]) {
+        if ((1000 * v_5) % (k * B_mT) === 0) {
+          const R_cm = (1000 * v_5) / (k * B_mT);
+          if (R_cm >= 1 && R_cm <= 50) {
+            LORENTZ_COMBOS.push({ k, B_mT, v_5, R_cm });
+          }
+        }
+      }
+    }
+  }
+
+  const FARADAY_COMBOS = [];
+  for (const L_mH of [10, 20, 40, 50, 80, 100]) {
+    for (const I of [2, 4, 5, 6, 10]) {
+      for (const dt_ms of [5, 10, 20, 25, 50]) {
+        if ((L_mH * I) % dt_ms === 0 && (L_mH * I * I) % 2 === 0) {
+          const Es_V = (L_mH * I) / dt_ms;
+          const Wm_mJ = (L_mH * I * I) / 2;
+          if (Es_V >= 2 && Es_V <= 100) {
+            FARADAY_COMBOS.push({ L_mH, I, dt_ms, Es_V, Wm_mJ });
+          }
+        }
+      }
+    }
+  }
+
   const GENERATORS = [
     {
       id: "m1-coulomb-scale",
@@ -415,6 +460,135 @@
           ],
           dimCheck: "$[P] = [I^2][R] = \\text{А}^2\\cdot\\text{Ом} = \\text{Вт}$; ККД $\\eta = R/(R+r)$ безрозмірний.",
           pitfall: "Забувають внутрішній опір $r$ при знаходженні струму або рахують корисну потужність через $\\mathcal{E}^2/R$ замість $U^2/R$."
+        };
+      }
+    },
+    {
+      id: "m4-bandgap-photon",
+      moduleId: "M4",
+      questionNum: 12,
+      title: "Заборонена зона та червона межа фотопоглинання",
+      summary: "Обчислення максимальної довжини хвилі, яка перекидає електрон із ВЗ у ЗП.",
+      generate(seed) {
+        const rng = mulberry32((seed >>> 0) ^ 0x42424242);
+        const Eg_meV = pick(rng, BANDGAP_MEV);
+        const Eg_eV = Eg_meV / 1000;
+        const lambdaMax_nm = Math.round(1240000 / Eg_meV);
+        const delta = pick(rng, BANDGAP_DELTAS);
+        const lambdaTest_nm = lambdaMax_nm + delta;
+        const excites = lambdaTest_nm <= lambdaMax_nm;
+
+        return {
+          id: "m4-bandgap-photon",
+          seed: Number(seed) || 1,
+          moduleId: "M4",
+          questionNum: 12,
+          title: "Заборонена зона та червона межа фотопоглинання",
+          prompt: `Ширина забороненої зони напівпровідника становить $\\Delta E_g = ${fmtNum(Eg_eV)}\\text{ еВ}$. Знайдіть максимальну довжину хвилі світла $\\lambda_{\\max}$ (червону межу в нм), здатну перевести електрон із валентної зони в зону провідності (прийміть $hc = 1240\\text{ еВ}\\cdot\\text{нм}$). Чи збудить провідність світло з довжиною хвилі $\\lambda = ${lambdaTest_nm}\\text{ нм}$?`,
+          params: { Eg_meV, Eg_eV, hc_eVnm: 1240, lambdaMax_nm, lambdaTest_nm, excites },
+          answerValue: lambdaMax_nm,
+          answerText: `λ_max = ${lambdaMax_nm} нм; світло ${lambdaTest_nm} нм ${excites ? "збудить (λ ≤ λ_max)" : "НЕ збудить (λ > λ_max)"}`,
+          unit: "нм",
+          steps: [
+            `Мінімальна енергія фотона для переходу через заборонену зону: $E_{\\phi} = \\frac{hc}{\\lambda_{\\max}} = \\Delta E_g$.`,
+            `Звідси $\\lambda_{\\max} = \\frac{hc}{\\Delta E_g} = \\frac{1240\\text{ еВ}\\cdot\\text{нм}}{${fmtNum(Eg_eV)}\\text{ еВ}} = ${lambdaMax_nm}\\text{ нм}$.`,
+            `Порівнюємо $\\lambda = ${lambdaTest_nm}\\text{ нм}$ з $\\lambda_{\\max} = ${lambdaMax_nm}\\text{ нм}$: оскільки енергія фотона обернено пропорційна $\\lambda$, світло ${excites ? "з меншою довжиною хвилі має більшу енергію та збуджує електрони в ЗП" : "з більшою довжиною хвилі має меншу енергію, тому недостатнє для переходу"}.`
+          ],
+          dimCheck: "$[\\lambda] = \\frac{\\text{еВ}\\cdot\\text{нм}}{\\text{еВ}} = \\text{нм}$.",
+          pitfall: "Плутають нерівність для довжини хвилі: для поглинання потрібно $E_\\phi \\ge \\Delta E_g$, тобто $\\lambda \\le \\lambda_{\\max}$, а НЕ $\\lambda \\ge \\lambda_{\\max}$."
+        };
+      }
+    },
+    {
+      id: "m5-straight-wire",
+      moduleId: "M5",
+      questionNum: 15,
+      title: "Магнітне поле прямолінійного струму",
+      summary: "Розрахунок магнітної індукції довгого прямого провідника без калькулятора.",
+      generate(seed) {
+        const rng = mulberry32((seed >>> 0) ^ 0x51515151);
+        const c = pick(rng, WIRE_COMBOS);
+        const R_m = c.R_cm / 100;
+
+        return {
+          id: "m5-straight-wire",
+          seed: Number(seed) || 1,
+          moduleId: "M5",
+          questionNum: 15,
+          title: "Магнітне поле прямолінійного струму",
+          prompt: `У вакуумі по нескінченно довгому прямому тонкому дроту тече постійний струм $I = ${c.I}\\text{ А}$. Знайдіть модуль магнітної індукції $B$ на відстані $R = ${c.R_cm}\\text{ см}$ від осі дроту ($\\mu_0 = 4\\pi\\cdot 10^{-7}\\text{ Гн/м}$).`,
+          params: { I: c.I, R_cm: c.R_cm, R_m, B_uT: c.B_uT },
+          answerValue: c.B_uT,
+          answerText: `B = ${c.B_uT} мкТл`,
+          unit: "мкТл",
+          steps: [
+            `За законом Біо–Савара–Лапласа (і теоремою Ампера) для безмежно довгого прямого струму у вакуумі: $B = \\frac{\\mu_0 I}{2\\pi R}$.`,
+            `Підставляємо $\\frac{\\mu_0}{2\\pi} = 2\\cdot 10^{-7}\\text{ Тл}\\cdot\\text{м/А}$ та $R = ${fmtNum(R_m)}\\text{ м}$:`,
+            `$B = \\frac{2\\cdot 10^{-7}\\cdot ${c.I}}{${fmtNum(R_m)}} = ${c.B_uT}\\cdot 10^{-6}\\text{ Тл} = ${c.B_uT}\\text{ мкТл}$.`
+          ],
+          dimCheck: "$[B] = \\frac{\\text{Гн/м}\\cdot\\text{А}}{\\text{м}} = \\frac{\\text{Вб}}{\\text{м}^2} = \\text{Тл}$ ($1\\text{ мкТл} = 10^{-6}\\text{ Тл}$).",
+          pitfall: "Забувають $\\pi$ у знаменнику ($2\\pi R$) або переводять $R$ із см у м із помилкою у степені."
+        };
+      }
+    },
+    {
+      id: "m5-lorentz-circle",
+      moduleId: "M5",
+      questionNum: 17,
+      title: "Рух зарядженої частинки по колу в полі B",
+      summary: "Обчислення радіуса циклотронної орбіти за питомим зарядом частинки.",
+      generate(seed) {
+        const rng = mulberry32((seed >>> 0) ^ 0x52525252);
+        const c = pick(rng, LORENTZ_COMBOS);
+        const B_T = c.B_mT / 1000;
+
+        return {
+          id: "m5-lorentz-circle",
+          seed: Number(seed) || 1,
+          moduleId: "M5",
+          questionNum: 17,
+          title: "Рух зарядженої частинки по колу в полі B",
+          prompt: `Заряджена частинка з питомим зарядом $|q|/m = ${c.k}\\cdot 10^7\\text{ Кл/кг}$ влітає перпендикулярно до ліній індукції однорідного магнітного поля $B = ${fmtNum(B_T)}\\text{ Тл}$ зі швидкістю $v = ${c.v_5}\\cdot 10^5\\text{ м/с}$. Знайдіть радіус кола $R$ (у см), яким рухатиметься частинка.`,
+          params: { k: c.k, B_mT: c.B_mT, B_T, v_5: c.v_5, R_cm: c.R_cm },
+          answerValue: c.R_cm,
+          answerText: `R = ${c.R_cm} см`,
+          unit: "см",
+          steps: [
+            `При $\\vec{v} \\perp \\vec{B}$ сила Лоренца надає доцентрового прискорення: $|q| v B = \\frac{m v^2}{R} \\implies R = \\frac{m v}{|q| B} = \\frac{v}{(|q|/m)\\cdot B}$.`,
+            `Підставляємо значення: $R = \\frac{${c.v_5}\\cdot 10^5}{${c.k}\\cdot 10^7 \\cdot ${fmtNum(B_T)}} = ${fmtNum(c.R_cm / 100)}\\text{ м} = ${c.R_cm}\\text{ см}$.`
+          ],
+          dimCheck: "$[R] = \\frac{\\text{м/с}}{(\\text{Кл/кг})\\cdot\\text{Тл}} = \\frac{\\text{кг}\\cdot\\text{м/с}}{\\text{Кл}\\cdot(\\text{Н}/(\\text{А}\\cdot\\text{м}))} = \\text{м}$.",
+          pitfall: "Плутають питомий заряд $q/m$ зі звичайним зарядом і ставлять його в чисельник замість знаменника."
+        };
+      }
+    },
+    {
+      id: "m5-faraday-inductance",
+      moduleId: "M5",
+      questionNum: 20,
+      title: "ЕРС самоіндукції та енергія магнітного поля",
+      summary: "Розрахунок модуля ЕРС самоіндукції при лінійній зміні струму та запасеної енергії.",
+      generate(seed) {
+        const rng = mulberry32((seed >>> 0) ^ 0x53535353);
+        const c = pick(rng, FARADAY_COMBOS);
+
+        return {
+          id: "m5-faraday-inductance",
+          seed: Number(seed) || 1,
+          moduleId: "M5",
+          questionNum: 20,
+          title: "ЕРС самоіндукції та енергія магнітного поля",
+          prompt: `У котушці з індуктивністю $L = ${c.L_mH}\\text{ мГн}$ сила струму рівномірно зростає від $0$ до $I = ${c.I}\\text{ А}$ за час $\\Delta t = ${c.dt_ms}\\text{ мс}$. Знайдіть модуль ЕРС самоіндукції $|\\mathcal{E}_s|$ (у В) під час наростання струму та енергію магнітного поля $W_m$, запасену в котушці наприкінці процесу (у мДж).`,
+          params: { L_mH: c.L_mH, I: c.I, dt_ms: c.dt_ms, Es_V: c.Es_V, Wm_mJ: c.Wm_mJ },
+          answerValue: c.Wm_mJ,
+          answerText: `W_m = ${c.Wm_mJ} мДж, |ℰ_s| = ${c.Es_V} В`,
+          unit: "мДж",
+          steps: [
+            `Модуль ЕРС самоіндукції: $|\\mathcal{E}_s| = L\\frac{|\\Delta I|}{\\Delta t} = \\frac{${c.L_mH}\\cdot 10^{-3}\\cdot ${c.I}}{${c.dt_ms}\\cdot 10^{-3}} = ${c.Es_V}\\text{ В}$.`,
+            `Енергія магнітного поля при струмі $I = ${c.I}\\text{ А}$: $W_m = \\frac{L I^2}{2} = \\frac{${c.L_mH}\\cdot 10^{-3}\\cdot ${c.I}^2}{2} = ${c.Wm_mJ}\\cdot 10^{-3}\\text{ Дж} = ${c.Wm_mJ}\\text{ мДж}$.`
+          ],
+          dimCheck: "$[\\mathcal{E}_s] = \\frac{\\text{Гн}\\cdot\\text{А}}{\\text{с}} = \\text{В}$; $[W_m] = \\text{Гн}\\cdot\\text{А}^2 = \\text{Дж}$.",
+          pitfall: "Забувають двійку в знаменнику енергії $L I^2/2$ або гублять переведення мГн і мс у СІ."
         };
       }
     }
