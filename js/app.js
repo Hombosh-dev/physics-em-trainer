@@ -166,9 +166,7 @@
     const mcqOk = Object.values(state.mcqResults).filter((v) => v === "ok").length;
     document.getElementById("hero-stats").innerHTML =
       `<span><strong>${mcqOk}/${mcqDone}</strong> вірно</span>` +
-      `<span class="sep">·</span><span>${DATA.mcqs.length} тестів</span>` +
-      `<span class="sep">·</span><span>${DATA.equations.length} рівн.</span>` +
-      `<span class="sep">·</span><span>${DATA.notes.length} тем</span>`;
+      `<span class="sep">·</span><span>${DATA.mcqs.length} тестів</span>`;
   }
 
   function getActivePlan() {
@@ -300,15 +298,12 @@
         plan
           ? `
         <section class="plan-banner">
-          <div>
-            <span class="badge badge-accent">${esc(plan.title)} · ${doneSteps}/${plan.steps.length} кроків</span>
-            <div style="margin-top:5px; font-size:14px;">
-              ${
-                nextStep
-                  ? `<strong>Наступний крок:</strong> ${esc(nextStep.title)} <span class="muted">(${nextStep.minutes} хв · ${esc(nextStep.roi)})</span>`
-                  : `<strong>Усі кроки плану завершено!</strong> Можеш пройти контрольний пробник або зачистити «Мої помилки».`
-              }
-            </div>
+          <div style="font-size:15px;">
+            ${
+              nextStep
+                ? `<strong>${esc(nextStep.title)}</strong> <span class="muted">· ${nextStep.minutes} хв</span>`
+                : `<strong>План виконано</strong>`
+            }
           </div>
           <div class="q-actions" style="margin-top:0;">
             ${
@@ -316,7 +311,7 @@
                 ? `<button class="btn btn-sm btn-primary" data-plan-action="${esc(plan.id)}:${esc(nextStep.id)}">${esc(nextStep.action.label)}</button>`
                 : ""
             }
-            <a href="#plan" class="btn btn-sm">Змінити стратегію</a>
+            <a href="#plan" class="btn btn-sm">План (${doneSteps}/${plan.steps.length})</a>
           </div>
         </section>`
           : ""
@@ -324,30 +319,26 @@
 
       <div class="overview-grid">
         <section class="panel">
-          <span class="eyebrow">Таймер до іспиту</span>
-          <h2>П’ятниця, 18 грудня, 16:00</h2>
+          <span class="eyebrow">До іспиту</span>
           <div class="countdown-clock" id="exam-countdown-clock">${esc(formatCountdown())}</div>
-          <p class="muted" style="margin:0;">Тривалість: <strong>180 хв (3 години)</strong> · Максимум: <strong>20 балів</strong>.</p>
+          <p class="muted" style="margin:0;">18.12, 16:00 · 3 год · 20 б.</p>
         </section>
 
         <section class="panel">
-          <span class="eyebrow">Правила та формат білета</span>
-          <h2>Що дозволено та як оцінюють</h2>
+          <span class="eyebrow">Правила</span>
           <ul class="rules-list">
-            <li><strong>Лише папір і ручка:</strong> листок із формулами та калькулятор <strong>заборонені</strong>.</li>
-            <li><strong>Тестовий блок:</strong> без часткових балів (<code>0</code> або <code>1</code>), іноді потрібне коротке пояснення «чому».</li>
-            <li><strong>Блок рівнянь / теорія:</strong> у рівняннях треба позначити <em>усі</em> величини; за розгорнуте теоретичне нараховуються часткові бали.</li>
-            <li><strong>Два пресети у пробнику:</strong> Пресет A (<code>Sample_midTerm</code>: 4 тести + 3 рівняння + 2 теор.) та Пресет B (10 тестів + 1 теор.).</li>
+            <li>Без формул і калькулятора</li>
+            <li>Тести — 0 або 1 б. (інколи пояснити «чому»)</li>
+            <li>Рівняння (усі величини СІ) і теорія — часткові бали</li>
           </ul>
         </section>
       </div>
 
-      <h2 style="font-size:1rem; margin-bottom:12px;">6 модулів курсу · 28 екзаменаційних питань</h2>
+      <h2 style="font-size:1.1rem; margin-bottom:12px;">Модулі</h2>
       <div class="topic-grid">
         ${DATA.MODULES.map((m) => {
           const loaded = isModuleLoaded(m.id);
           const mMcqs = DATA.mcqs.filter((q) => q.moduleId === m.id);
-          const mEqs = DATA.equations.filter((e) => e.moduleId === m.id);
           const dots = loaded
             ? mMcqs
                 .slice(0, 15)
@@ -362,12 +353,10 @@
             <button class="topic-card ${loaded ? "" : "is-planned"}" data-open-module="${esc(m.id)}">
               <div class="topic-head">
                 <span class="topic-title">${esc(m.id)}: ${esc(m.title)}</span>
-                <span class="topic-lec">${esc(m.short)}</span>
               </div>
               ${dots ? `<div class="dots" aria-hidden="true">${dots}</div>` : ""}
               <div class="topic-meta">
-                Питання №${m.questionNums[0]}–${m.questionNums[m.questionNums.length - 1]} ·
-                ${loaded ? `${mMcqs.length} тестів · ${mEqs.length} рівнянь` : "буде у Кроці 3"}
+                Пит. ${m.questionNums[0]}–${m.questionNums[m.questionNums.length - 1]} · ${loaded ? `${mMcqs.length} тестів` : "скоро"}
               </div>
             </button>`;
         }).join("")}
@@ -397,13 +386,8 @@
           .map(
             (p) => `
           <button class="plan-card ${p.id === active.id ? "is-active" : ""}" data-plan-pick="${esc(p.id)}">
-            <span class="badge ${p.id === active.id ? "badge-accent" : ""}">${esc(p.badge)}</span>
             <div class="plan-card-title">${esc(p.title)}</div>
-            <div class="plan-card-meta">
-              <span class="badge mono">${esc(p.time)}</span>
-              <span class="badge badge-ok">${esc(p.targetScore)}</span>
-              <span class="badge">${esc(p.level)}</span>
-            </div>
+            <div class="muted mono" style="font-size:13px;">${esc(p.time)} · ${esc(p.targetScore)}</div>
           </button>`
           )
           .join("")}
@@ -411,14 +395,9 @@
 
       <section class="panel">
         <div class="plan-summary">
-          <div style="flex:1 1 360px;">
-            <span class="eyebrow">${esc(active.badge)} · ${esc(active.level)}</span>
-            <h2>${esc(active.title)}</h2>
-            <p class="muted" style="margin:6px 0 0;">${esc(active.rationale)}</p>
-          </div>
-          <div style="min-width:220px;">
-            <div class="kpi-num" style="font-size:1.5rem;">${doneCount}/${active.steps.length} <span class="muted" style="font-size:0.85rem;">кроків (${overallPct}%)</span></div>
-            <div class="muted mono" style="font-size:12px; margin-top:4px;">Залишилось орієнтовно: ${remMin} хв з ${totalMin} хв</div>
+          <p class="muted" style="margin:0; flex:1 1 320px;">${esc(active.rationale)}</p>
+          <div style="min-width:200px;">
+            <div class="mono" style="font-size:14px;"><strong>${doneCount}/${active.steps.length}</strong> · ~${remMin} хв</div>
             <div class="plan-progress-track">
               <div class="plan-progress-fill" style="width:${overallPct}%; background:${overallPct === 100 ? "var(--ok)" : "var(--accent)"};"></div>
             </div>
@@ -436,12 +415,11 @@
                 <input type="checkbox" data-plan-toggle="${esc(step.id)}" ${done ? "checked" : ""} />
                 <div>
                   <div class="plan-step-title">${idx + 1}. ${esc(step.title)}</div>
-                  <p class="muted" style="margin:4px 0 0; font-size:13.5px;">${esc(step.desc)}</p>
+                  <p class="muted" style="margin:4px 0 0;">${esc(step.desc)}</p>
                 </div>
               </label>
               <div class="badges" style="align-items:center;">
-                <span class="badge mono">${step.minutes} хв</span>
-                <span class="badge badge-warn">${esc(step.roi)}</span>
+                <span class="muted mono" style="font-size:13px;">${step.minutes} хв</span>
                 <button class="btn btn-sm ${done ? "" : "btn-primary"}" data-plan-action="${esc(active.id)}:${esc(step.id)}">${esc(step.action.label)}</button>
                 ${
                   step.secondaryAction
@@ -511,14 +489,13 @@
       <article class="q-card" data-mcq-id="${esc(q.id)}">
         <div class="q-top">
           <div class="badges">
-            <span class="badge badge-accent">${esc(q.moduleId)} · Пит. №${q.questionNum}</span>
-            <span class="badge">${q.multi ? "Кілька правильних" : "Одна правильна"}</span>
-            ${q.needsWhy ? `<span class="badge badge-warn">Вимога «чому»</span>` : ""}
-            ${resStatus === "ok" ? `<span class="badge badge-ok">Зараховано</span>` : ""}
+            <span class="badge badge-accent">${esc(q.moduleId)} · №${q.questionNum}</span>
+            ${q.multi ? `<span class="badge">Кілька відповідей</span>` : ""}
+            ${q.needsWhy ? `<span class="badge badge-warn">Поясни «чому»</span>` : ""}
+            ${resStatus === "ok" ? `<span class="badge badge-ok">Вірно</span>` : ""}
             ${resStatus === "err" ? `<span class="badge badge-err">Помилка</span>` : ""}
-            ${resStatus === "no_why" ? `<span class="badge badge-warn">Без пояснення</span>` : ""}
+            ${resStatus === "no_why" ? `<span class="badge badge-warn">Без «чому»</span>` : ""}
           </div>
-          <span class="badge">1 бал</span>
         </div>
         <div class="q-title">${idxLabel ? `<strong>${idxLabel}.</strong> ` : ""}${esc(q.prompt)}</div>
         <div class="mcq-options">
@@ -543,18 +520,16 @@
             .join("")}
         </div>
         ${
-          !opts.hideControls
+          !opts.hideControls && (q.multi || isSub)
             ? `
           <div class="q-actions">
             ${
               !isSub
-                ? q.multi
-                  ? `<button class="btn btn-sm btn-primary" data-mcq-check="${esc(q.id)}" ${selArr.length ? "" : "disabled"}>Перевірити обрані</button>`
-                  : `<span class="muted" style="font-size:12.5px;">Клік по варіанту одразу показує відповідь</span>`
-                : `<button class="btn btn-sm" data-mcq-reset="${esc(q.id)}">Скинути вибір</button>
+                ? `<button class="btn btn-sm btn-primary" data-mcq-check="${esc(q.id)}" ${selArr.length ? "" : "disabled"}>Перевірити</button>`
+                : `<button class="btn btn-sm" data-mcq-reset="${esc(q.id)}">Скинути</button>
                    ${
                      q.needsWhy && isCorrectAll
-                       ? `<button class="btn btn-sm btn-warn" data-mcq-nowhy="${esc(q.id)}">Відповів без «чому» (в помилки)</button>`
+                       ? `<button class="btn btn-sm btn-warn" data-mcq-nowhy="${esc(q.id)}">Без «чому» (в помилки)</button>`
                        : ""
                    }`
             }
@@ -581,18 +556,18 @@
     return `
       <div class="filter-bar">
         <select id="test-mod-filter">
-          <option value="all">Усі завантажені модулі</option>
+          <option value="all">Усі модулі</option>
           ${DATA.MODULES.filter((m) => isModuleLoaded(m.id))
             .map((m) => `<option value="${esc(m.id)}" ${testFilter.module === m.id ? "selected" : ""}>${esc(m.id)}: ${esc(m.title)}</option>`)
             .join("")}
         </select>
         <select id="test-status-filter">
-          <option value="all" ${testFilter.status === "all" ? "selected" : ""}>Усі тести</option>
-          <option value="unseen" ${testFilter.status === "unseen" ? "selected" : ""}>Ще не пройдені</option>
-          <option value="wrong" ${testFilter.status === "wrong" ? "selected" : ""}>Лише з помилками</option>
+          <option value="all" ${testFilter.status === "all" ? "selected" : ""}>Усі</option>
+          <option value="unseen" ${testFilter.status === "unseen" ? "selected" : ""}>Нові</option>
+          <option value="wrong" ${testFilter.status === "wrong" ? "selected" : ""}>З помилками</option>
         </select>
-        <button class="btn btn-sm" id="test-shuffle-btn">Перемішати порядок і варіанти</button>
-        <span class="muted mono" style="font-size:12.5px; margin-left:auto;">Показано: ${list.length}</span>
+        <button class="btn btn-sm" id="test-shuffle-btn">Перемішати</button>
+        <span class="muted mono" style="font-size:13px; margin-left:auto;">${list.length}</span>
       </div>
       <div class="q-list">
         ${
@@ -785,19 +760,14 @@
         ).join("")}
       </div>
 
-      <div class="panel">
-        <div class="q-top">
-          <div>
-            <span class="eyebrow">${esc(mod.short)} · ${esc(mod.lecture)} (${mod.slides} сл.)</span>
-            <h2>${esc(mod.title)}</h2>
-          </div>
-        </div>
-        <div class="note-pills" style="margin-top:12px; margin-bottom:0;">
+      <div style="margin-bottom:14px;">
+        <h2 style="font-size:1.1rem; margin-bottom:8px;">${esc(mod.id)}: ${esc(mod.title)}</h2>
+        <div class="note-pills" style="margin-bottom:0;">
           ${mod.questions
             .map(
               (q) => `
             <button class="btn btn-sm ${q.num === qMeta.num ? "btn-primary" : ""}" data-topic-q="${q.num}">
-              Пит. №${q.num}
+              №${q.num}
             </button>`
             )
             .join("")}
@@ -834,35 +804,35 @@
             ${
               note.derivation?.length
                 ? `
-              <div class="note-section">
-                <h3>Покрокове виведення (на повний бал)</h3>
-                <ol class="rules-list">
+              <details class="note-details">
+                <summary>Покрокове виведення</summary>
+                <ol class="rules-list" style="margin-top:10px;">
                   ${note.derivation.map((step) => `<li>${esc(step)}</li>`).join("")}
                 </ol>
-              </div>`
+              </details>`
                 : ""
             }
 
             ${
               note.examSubQuestions?.length
                 ? `
-              <div class="note-section">
-                <h3>Що ще можуть уточнити в білеті</h3>
-                <ul>
-                  ${note.examSubQuestions.map((sq) => `<li>${esc(sq)}</li>`).join("")}
+              <details class="note-details">
+                <summary>Що можуть уточнити в білеті</summary>
+                <ul style="margin:10px 0 0; padding-left:18px;">
+                  ${note.examSubQuestions.map((sq) => `<li style="margin-bottom:5px;">${esc(sq)}</li>`).join("")}
                 </ul>
-              </div>`
+              </details>`
                 : ""
             }
           </article>
 
           <aside class="panel note-side">
-            <h3 style="font-size:0.95rem; margin-bottom:10px;">Ключові формули, рисунок і чекліст</h3>
+            <h3 style="font-size:1rem; margin-bottom:10px;">Формули</h3>
             ${note.keyFormulas
               .map(
                 (f) => `
               <div style="margin-bottom:8px;">
-                <span class="muted" style="font-size:12.5px;">${esc(f.label)}:</span>
+                <span class="muted" style="font-size:13px;">${esc(f.label)}:</span>
                 <div class="formula-display">$$${esc(f.tex)}$$</div>
               </div>`
               )
@@ -872,19 +842,19 @@
               note.diagramHint
                 ? `
               <div class="note-section">
-                <h3>Що намалювати на іспиті</h3>
+                <h3>Рисунок</h3>
                 <div class="diagram-box">${esc(note.diagramHint)}</div>
               </div>`
                 : ""
             }
 
             <div class="note-section">
-              <h3>Типові пастки</h3>
+              <h3>Пастки</h3>
               ${note.pitfalls.map((p) => `<div class="pitfall">${esc(p)}</div>`).join("")}
             </div>
 
             <div class="note-section">
-              <h3>Чекліст на 5 балів</h3>
+              <h3>Чекліст</h3>
               <div class="checklist">
                 ${note.checklist
                   .map(
